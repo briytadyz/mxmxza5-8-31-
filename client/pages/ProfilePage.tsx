@@ -247,33 +247,6 @@ const ProfilePage = () => {
     status: "completed",
   }));
 
-  const upcomingOffers = [
-    {
-      id: "1",
-      title: "Birthday Celebration Special",
-      description: "Free birthday cake + 30% off dinner for two",
-      validUntil: "2024-03-15",
-      type: "birthday",
-      emoji: "🎂",
-    },
-    {
-      id: "2",
-      title: "Gold Member Exclusive",
-      description: "Complimentary spa day with any 2-night stay",
-      validUntil: "2024-02-29",
-      type: "tier",
-      emoji: "💆",
-    },
-    {
-      id: "3",
-      title: "Friend Referral Bonus",
-      description: "Earn 1000 points for each successful referral",
-      validUntil: "Ongoing",
-      type: "referral",
-      emoji: "👥",
-    },
-  ];
-
   const earningActivityIcons = { Hotel, Utensils, Sparkles, Calendar, Star, Users };
   const pointEarningActivities = (rewards?.earningActivities ?? []).map((activity) => ({
     activity: activity.activity,
@@ -300,6 +273,10 @@ const ProfilePage = () => {
   };
 
   const birthdayCountdown = getBirthdayCountdown();
+
+  const upcomingOffers = (rewards?.offers ?? []).filter(
+    (offer) => offer.audience !== "birthday" || birthdayCountdown <= 30,
+  );
 
   const handleSaveProfile = () => {
     setIsEditing(false);
