@@ -71,7 +71,7 @@ import {
 } from "lucide-react";
 import { format, addDays } from "date-fns";
 
-const ProfilePageDisabled = () => {
+const ProfilePage = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isEditing, setIsEditing] = useState(false);
@@ -1147,4 +1147,4 @@ const ProfilePageDisabled = () => {
   );
 };
 
-export default ProfilePageDisabled;
+export default ProfilePage;

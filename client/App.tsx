@@ -15,11 +15,11 @@ import {
   HomeRole,
 } from "./lib/homeIdentity";
 import ServicesProfilePage from "./pages/ServicesProfilePage";
+import ProfilePage from "./pages/ProfilePage";
 import BookingPage from "./pages/BookingPage";
 import MenuPage from "./pages/MenuPage";
 import FlutterwaveReturnPage from "./pages/FlutterwaveReturnPage";
 import MenuManagementPage from "./pages/MenuManagementPage";
-// ProfilePage disabled - see DISABLED_FEATURES.md
 import StaffPortalPage from "./pages/StaffPortalPage";
 import ManagementPage from "./pages/ManagementPage";
 import TravelDeskPage from "./pages/TravelDeskPage";
@@ -128,6 +128,48 @@ function RoleAwareHomePage() {
   return <><ServicesHomePage role={role === "manager" ? "manager" : "worker"} displayName={displayName} /><ServicesFooter /></>;
 }
 
+function RoleAwareProfilePage() {
+  const { session, initialized: authInitialized } = useSupabaseAuth();
+  const userId = session?.user.id ?? null;
+  const [isGuest, setIsGuest] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!authInitialized) return;
+    let active = true;
+
+    if (!userId) {
+      setIsGuest(true);
+      return;
+    }
+
+    supabase
+      .from("user_profiles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle()
+      .then(({ data: profile, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error("Unable to determine profile role:", error);
+          setIsGuest(true);
+          return;
+        }
+        const role = profile?.role as string | undefined;
+        setIsGuest(role !== "manager" && !isWorkerRole(role));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authInitialized, userId]);
+
+  if (isGuest === null) {
+    return <div className="min-h-screen" aria-busy="true" />;
+  }
+
+  return isGuest ? <ProfilePage /> : <ServicesProfilePage />;
+}
+
 function RouteAwareFooter() {
   const { pathname } = useLocation();
   const guestFooterPaths = [
@@ -187,7 +229,7 @@ function AppShell() {
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/checkout/flutterwave-return" element={<FlutterwaveReturnPage />} />
           <Route path="/staff/menu" element={<MenuManagementPage />} />
-          <Route path="/profile" element={<ServicesProfilePage />} />
+          <Route path="/profile" element={<RoleAwareProfilePage />} />
           <Route path="/staff" element={<StaffPortalPage />} />
           <Route path="/management" element={<ManagementPage />} />
           <Route path="/platform/hotels" element={<PlatformHotelsPage />} />
