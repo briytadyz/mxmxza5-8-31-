@@ -17,10 +17,10 @@
 - **New ServicesHomePage**: Now active as the landing page (/)
 - **New ServicesFooter**: Now active as the main footer
 
-### Part 3: Profile Page Replaced with Services Context
-- **Old guest-focused ProfilePage**: Disabled but kept intact (function exported as `ProfilePageDisabled`)
-- **New ServicesProfilePage**: Now active at /profile route
-- **Context change**: From guest-centric to services/operations stakeholder focus
+### Part 3: Profile Page Split by Role
+- **Guest ProfilePage**: Restored and active at /profile for guest accounts, with live hotel rewards data and working photo upload
+- **New ServicesProfilePage**: Active at /profile for manager and worker accounts
+- **Routing**: `RoleAwareProfilePage` in `client/App.tsx` picks the page from `user_profiles.role`
 - **Maintained functionality**: All database connectivity, form edits, and user data synchronization preserved
 
 All code remains intact in the project for future restoration. Routes and pages are preserved but not advertised in the navbar.
@@ -91,26 +91,20 @@ All code remains intact in the project for future restoration. Routes and pages 
 
 ### 3. `client/pages/ProfilePage.tsx`
 
-#### Change: Disable old guest-focused ProfilePage
-- **What was done**: Renamed function from `ProfilePage` to `ProfilePageDisabled`
-- **Impact**: Old guest-focused profile page no longer renders at /profile
-- **Replaced by**: ServicesProfilePage.tsx with services context
-- **How to restore**:
-  1. Rename `ProfilePageDisabled` → `ProfilePage` in ProfilePage.tsx export
-  2. Update App.tsx to use original `ProfilePage` instead of `ServicesProfilePage`
-- **Code preserved**: YES - full component remains intact for restoration
-- **Database interaction**: Remains functional if restored, no schema changes
+#### Change: Guest ProfilePage restored
+- **What was done**: Renamed `ProfilePageDisabled` back to `ProfilePage`; loyalty, tier, earning activity, transaction, and referral data now come from `get_hotel_loyalty_program_for_tenant` via `/api/hotel-rewards`
+- **Impact**: Guest accounts see the guest profile at /profile
+- **Database interaction**: Reads `hotel_loyalty_tiers` and `hotel_loyalty_earning_activities` (migration `20261201120000_guest_profile_loyalty_content.sql`), seeded with the previous page content
 
 ### 4. `client/App.tsx`
 
 #### Changes Made:
-1. Commented out import: `// import ProfilePage from "./pages/ProfilePage";` (line 13)
-2. Replaced import: `ServicesFooter` (previously ProviderFooter) (line 5)
-3. Replaced import: `ServicesHomePage` (previously ProviderHomePage) (line 6)
-4. Replaced import: `ServicesProfilePage` (new) (line 7)
-5. Updated route at `/` to use `ServicesHomePage` (line 43)
-6. Updated route at `/profile` to use `ServicesProfilePage` (line 45)
-7. Updated footer component from `<Footer />` to `<ServicesFooter />` (line 90)
+1. Imports `ProfilePage` (guest) and `ServicesProfilePage` (staff)
+2. Replaced import: `ServicesFooter` (previously ProviderFooter)
+3. Replaced import: `ServicesHomePage` (previously ProviderHomePage)
+4. Route `/` uses `ServicesHomePage` for staff and `HomePage` for guests (`RoleAwareHomePage`)
+5. Route `/profile` uses `RoleAwareProfilePage`, which renders `ProfilePage` for guests and `ServicesProfilePage` for managers and workers
+6. Updated footer component from `<Footer />` to `<ServicesFooter />`
 
 **Impact**: Platform now displays services-focused interface for all users
 **Status**: Changes are functional and active
@@ -233,7 +227,7 @@ All original code is preserved exactly as it was, making restoration straightfor
 ## Current Active Pages
 
 - **Home (`/`)**: ServicesHomePage - services stakeholder (providers, managers, coordinators) focused
-- **Profile (`/profile`)**: ServicesProfilePage - services stakeholder profile with full database connectivity
+- **Profile (`/profile`)**: ProfilePage for guests, ServicesProfilePage for managers and workers (both connected to Supabase)
 - **Footer**: ServicesFooter - service operations focused
 - **Navbar**: Tasks, Reports, Accounts (Stay, Dine, Experience disabled)
 - **Remaining pages**: All guest-focused pages (Book, Menu, Travel, etc.) still exist and are accessible via direct URL but not linked from navbar

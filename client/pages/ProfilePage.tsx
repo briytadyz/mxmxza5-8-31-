@@ -4,6 +4,7 @@ import { Button } from "../components/ui/button";
 import { supabase } from "../lib/supabase";
 import { useFileUpload } from "../hooks/useFileUpload";
 import { toast } from "../hooks/use-toast";
+import { fetchCurrentHotelRewards, type HotelRewardsSummary } from "../lib/rewardsPointsContext";
 import {
   Card,
   CardContent,
@@ -77,6 +78,7 @@ const ProfilePage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [showLoyaltyDetails, setShowLoyaltyDetails] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [rewards, setRewards] = useState<HotelRewardsSummary | null>(null);
   const saveTimeoutsRef = useRef<Record<string, NodeJS.Timeout>>({});
   const userIdRef = useRef<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
@@ -173,6 +175,10 @@ const ProfilePage = () => {
 
         userIdRef.current = user.id;
 
+        fetchCurrentHotelRewards()
+          .then(setRewards)
+          .catch((error) => console.error("Unable to load hotel rewards:", error));
+
         const { data: profile, error: profileError } = await supabase
           .from("user_profiles")
           .select("*")
@@ -212,74 +218,34 @@ const ProfilePage = () => {
     };
   }, []);
 
+  const tiers = [...(rewards?.tiers ?? [])].sort((a, b) => a.minLifetimePoints - b.minLifetimePoints);
+  const lifetimePoints = rewards?.lifetimePoints ?? 0;
+  const currentTierIndex = tiers.reduce((found, tier, index) => (tier.minLifetimePoints <= lifetimePoints ? index : found), -1);
+  const currentTierData = tiers[currentTierIndex];
+  const nextTierData = tiers[currentTierIndex + 1];
+  const currentTierMin = currentTierData?.minLifetimePoints ?? 0;
+  const tierSpan = nextTierData ? nextTierData.minLifetimePoints - currentTierMin : 0;
   const loyaltyData = {
-    currentPoints: 12500,
-    pointsToNextTier: 2500,
-    currentTier: "Gold Special",
-    nextTier: "Platinum Special",
-    lifetimePoints: 45000,
-    tierProgress: 83,
-    membershipLevel: 3,
-    benefits: [
-      "Priority booking access",
-      "25% off dining",
-      "Free room upgrades (subject to availability)",
-      "Late checkout until 2 PM",
-      "Complimentary spa access",
-      "Personal concierge service",
-    ],
-    nextTierBenefits: [
-      "All Gold benefits",
-      "50% off dining",
-      "Guaranteed room upgrades",
-      "Late checkout until 4 PM",
-      "Free airport transfers",
-      "Annual free night stay",
-    ],
+    currentPoints: rewards?.availablePoints ?? 0,
+    pointsToNextTier: nextTierData ? nextTierData.minLifetimePoints - lifetimePoints : 0,
+    currentTier: currentTierData?.name ?? "Hotel Rewards",
+    nextTier: nextTierData?.name ?? null,
+    lifetimePoints,
+    tierProgress: nextTierData && tierSpan > 0 ? Math.min(100, Math.floor(((lifetimePoints - currentTierMin) / tierSpan) * 100)) : 100,
+    benefits: currentTierData?.benefits ?? [],
+    nextTierBenefits: nextTierData?.benefits ?? [],
   };
+  const cashValue = Math.round(loyaltyData.currentPoints * (rewards?.policy.ugxValuePerPoint ?? 0));
+  const formatCompact = (value: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(value);
 
-  const recentTransactions = [
-    {
-      id: "1",
-      type: "earning",
-      description: "Room booking - Presidential Suite",
-      amount: "+850 pts",
-      date: "2024-01-15",
-      status: "completed",
-    },
-    {
-      id: "2",
-      type: "earning",
-      description: "Dining - Truffle Pasta & Wine",
-      amount: "+125 pts",
-      date: "2024-01-14",
-      status: "completed",
-    },
-    {
-      id: "3",
-      type: "redemption",
-      description: "Redeemed for Spa Treatment",
-      amount: "-500 pts",
-      date: "2024-01-10",
-      status: "completed",
-    },
-    {
-      id: "4",
-      type: "earning",
-      description: "Review & Photo Testimonial",
-      amount: "+200 pts",
-      date: "2024-01-08",
-      status: "completed",
-    },
-    {
-      id: "5",
-      type: "earning",
-      description: "Friend Referral - Sarah M.",
-      amount: "+1000 pts",
-      date: "2024-01-05",
-      status: "completed",
-    },
-  ];
+  const recentTransactions = (rewards?.entries ?? []).map((entry) => ({
+    id: entry.id,
+    type: entry.pointsDelta >= 0 ? "earning" : "redemption",
+    description: entry.description,
+    amount: `${entry.pointsDelta > 0 ? "+" : ""}${entry.pointsDelta.toLocaleString()} pts`,
+    date: entry.createdAt.split("T")[0],
+    status: "completed",
+  }));
 
   const upcomingOffers = [
     {
@@ -308,38 +274,12 @@ const ProfilePage = () => {
     },
   ];
 
-  const pointEarningActivities = [
-    {
-      activity: "Room Booking",
-      points: "10 points per $1 spent",
-      icon: Hotel,
-    },
-    {
-      activity: "Dining",
-      points: "5 points per $1 spent",
-      icon: Utensils,
-    },
-    {
-      activity: "Spa Services",
-      points: "8 points per $1 spent",
-      icon: Sparkles,
-    },
-    {
-      activity: "Events & Activities",
-      points: "6 points per $1 spent",
-      icon: Calendar,
-    },
-    {
-      activity: "Reviews with Photos",
-      points: "200 bonus points",
-      icon: Star,
-    },
-    {
-      activity: "Friend Referrals",
-      points: "1000 bonus points",
-      icon: Users,
-    },
-  ];
+  const earningActivityIcons = { Hotel, Utensils, Sparkles, Calendar, Star, Users };
+  const pointEarningActivities = (rewards?.earningActivities ?? []).map((activity) => ({
+    activity: activity.activity,
+    points: activity.pointsLabel,
+    icon: earningActivityIcons[activity.iconKey as keyof typeof earningActivityIcons] ?? Star,
+  }));
 
   const getBirthdayCountdown = () => {
     if (!userData.birthday) return 0;
@@ -366,7 +306,7 @@ const ProfilePage = () => {
   };
 
   const generateReferralCode = () => {
-    return "ALEX-SPECIAL-2024";
+    return rewards?.referralCode ?? "";
   };
 
   const copyReferralCode = () => {
@@ -494,7 +434,7 @@ const ProfilePage = () => {
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span>Progress to {loyaltyData.nextTier}</span>
+                      <span>{loyaltyData.nextTier ? `Progress to ${loyaltyData.nextTier}` : "Highest tier reached"}</span>
                       <span>{loyaltyData.tierProgress}%</span>
                     </div>
                     <Progress
@@ -502,7 +442,7 @@ const ProfilePage = () => {
                       className="h-2"
                     />
                     <div className="text-xs text-muted-foreground text-center">
-                      {loyaltyData.pointsToNextTier} points to next tier
+                      {loyaltyData.nextTier ? `${loyaltyData.pointsToNextTier.toLocaleString()} points to next tier` : ""}
                     </div>
                   </div>
 
@@ -718,15 +658,15 @@ const ProfilePage = () => {
 
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div>
-                      <div className="text-lg font-semibold">$125</div>
+                      <div className="text-lg font-semibold">UGX {cashValue.toLocaleString()}</div>
                       <div className="text-xs text-white/70">Cash Value</div>
                     </div>
                     <div>
-                      <div className="text-lg font-semibold">45K</div>
+                      <div className="text-lg font-semibold">{formatCompact(loyaltyData.lifetimePoints)}</div>
                       <div className="text-xs text-white/70">Lifetime</div>
                     </div>
                     <div>
-                      <div className="text-lg font-semibold">2.5K</div>
+                      <div className="text-lg font-semibold">{loyaltyData.nextTier ? formatCompact(loyaltyData.pointsToNextTier) : "—"}</div>
                       <div className="text-xs text-white/70">To Next Tier</div>
                     </div>
                   </div>
@@ -1115,7 +1055,7 @@ const ProfilePage = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      5
+                      {rewards?.referrals.total ?? 0}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Friends Referred
@@ -1123,7 +1063,7 @@ const ProfilePage = () => {
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      3
+                      {rewards?.referrals.qualified ?? 0}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Successful Bookings
@@ -1131,7 +1071,7 @@ const ProfilePage = () => {
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      3,000
+                      {(rewards?.referrals.pointsEarned ?? 0).toLocaleString()}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Points Earned
