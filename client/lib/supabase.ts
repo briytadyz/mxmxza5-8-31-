@@ -51,14 +51,19 @@ const fillProfileFromGoogle = async (client: SupabaseClient<any>, session: Sessi
     .select('first_name, last_name, profile_picture')
     .eq('user_id', user.id)
     .maybeSingle()
-  if (error || !profile) return
+  if (error) {
+    console.error('Unable to load profile for Google backfill:', error)
+    return
+  }
+  if (!profile) return
 
   const updates: Record<string, string> = {}
   for (const [field, value] of Object.entries(candidates)) {
     if (value && isBlank(profile[field])) updates[field] = value
   }
   if (Object.keys(updates).length === 0) return
-  await client.from('user_profiles').update(updates).eq('user_id', user.id)
+  const { error: updateError } = await client.from('user_profiles').update(updates).eq('user_id', user.id)
+  if (updateError) console.error('Unable to backfill profile from Google metadata:', updateError)
 }
 
 type SupabaseGlobal = typeof globalThis & { __mizuriSupabaseState?: SupabaseAppState }
@@ -70,12 +75,12 @@ const appState = supabaseGlobal.__mizuriSupabaseState ??= (() => {
     snapshot: { session: null, initialized: false },
     listeners: new Set(),
   }
-  client.auth.onAuthStateChange((_event, session) => {
+  client.auth.onAuthStateChange((event, session) => {
     state.snapshot = { session, initialized: true }
     state.listeners.forEach((listener) => listener())
     if (session) {
       void linkUnlinkedWorkerToHotel(client, session)
-      void fillProfileFromGoogle(client, session)
+      if (event === 'SIGNED_IN') void fillProfileFromGoogle(client, session)
     }
   })
   return state
