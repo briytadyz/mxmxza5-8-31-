@@ -234,6 +234,9 @@ const ServicesProfilePage = () => {
         }
 
         const metadata = user.user_metadata || {};
+        const metadataFirstName = metadata.given_name || metadata.first_name || "";
+        const metadataLastName = metadata.family_name || metadata.last_name || "";
+        const metadataAvatar = metadata.avatar_url || metadata.picture || "";
         let resolvedProfile = profile;
 
         if (!resolvedProfile && !profileError) {
@@ -279,14 +282,14 @@ const ServicesProfilePage = () => {
           taxEntityType: resolvedProfile?.tax_entity_type || metadata.tax_entity_type || "",
           buyerBusinessName: resolvedProfile?.buyer_business_name || "",
           buyerTin: resolvedProfile?.buyer_tin || "",
-          firstName: resolvedProfile?.first_name || metadata.first_name || "",
-          lastName: resolvedProfile?.last_name || metadata.last_name || "",
+          firstName: resolvedProfile?.first_name || metadataFirstName,
+          lastName: resolvedProfile?.last_name || metadataLastName,
           email: user.email || "",
           phone: resolvedProfile?.phone || metadata.phone || "",
           birthday: resolvedProfile?.birthday || "",
           location: resolvedProfile?.location || "",
           memberSince: resolvedProfile?.created_at ? resolvedProfile.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
-          profilePicture: resolvedProfile?.profile_picture || "",
+          profilePicture: resolvedProfile?.profile_picture || metadataAvatar,
         }));
         setDataLoaded(true);
       } catch (error) {
