@@ -36,31 +36,7 @@ end;
 $$;
 revoke all on function public.seed_hotel_loyalty_offers(uuid) from public, anon, authenticated;
 
-do $$
-declare program record;
-begin
-  for program in select organization_id from public.hotel_loyalty_programs loop
-    perform public.seed_hotel_loyalty_offers(program.organization_id);
-  end loop;
-end;
-$$;
-
-create or replace function public.seed_new_hotel_loyalty_offers()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public
-as $$
-begin
-  perform public.seed_hotel_loyalty_offers(new.organization_id);
-  return new;
-end;
-$$;
-revoke all on function public.seed_new_hotel_loyalty_offers() from public, anon, authenticated;
-drop trigger if exists hotel_loyalty_offers_seed_program on public.hotel_loyalty_programs;
-create trigger hotel_loyalty_offers_seed_program
-after insert on public.hotel_loyalty_programs
-for each row execute function public.seed_new_hotel_loyalty_offers();
+select public.seed_hotel_loyalty_offers('1eb1ae99-b830-4915-95c4-e3a3eeed0119'::uuid);
 
 create or replace function public.get_hotel_loyalty_program_for_tenant(target_organization_id uuid, target_user_id uuid)
 returns jsonb language plpgsql stable security definer set search_path = pg_catalog, public

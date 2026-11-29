@@ -49,6 +49,7 @@ cross join (values
     'Annual free night stay'
   ]::text[], 2)
 ) as tier(name, min_lifetime_points, benefits, display_order)
+where program.organization_id = '1eb1ae99-b830-4915-95c4-e3a3eeed0119'::uuid
 on conflict (organization_id, name) do nothing;
 
 insert into public.hotel_loyalty_earning_activities (organization_id, activity, points_label, icon_key, display_order)
@@ -62,6 +63,7 @@ cross join (values
   ('Reviews with Photos', '200 bonus points', 'Star', 5),
   ('Friend Referrals', '1000 bonus points', 'Users', 6)
 ) as activity(activity, points_label, icon_key, display_order)
+where program.organization_id = '1eb1ae99-b830-4915-95c4-e3a3eeed0119'::uuid
 on conflict (organization_id, activity) do nothing;
 
 create or replace function public.get_hotel_loyalty_program_for_tenant(target_organization_id uuid, target_user_id uuid)
