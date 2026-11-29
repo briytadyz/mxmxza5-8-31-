@@ -43,12 +43,12 @@ const fillProfileFromGoogle = async (client: SupabaseClient<any>, session: Sessi
   const candidates = {
     first_name: metaString(meta.given_name) ?? fullFirst ?? null,
     last_name: metaString(meta.family_name) ?? (fullRest.length ? fullRest.join(' ') : null),
-    avatar_url: metaString(meta.avatar_url) ?? metaString(meta.picture),
+    profile_picture: metaString(meta.avatar_url) ?? metaString(meta.picture),
   }
 
   const { data: profile, error } = await client
     .from('user_profiles')
-    .select('first_name, last_name, avatar_url')
+    .select('first_name, last_name, profile_picture')
     .eq('user_id', user.id)
     .maybeSingle()
   if (error || !profile) return
