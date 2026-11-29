@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { supabase } from "../lib/supabase";
+import { useFileUpload } from "../hooks/useFileUpload";
+import { toast } from "../hooks/use-toast";
 import {
   Card,
   CardContent,
@@ -77,6 +79,8 @@ const ProfilePageDisabled = () => {
   const [dataLoaded, setDataLoaded] = useState(false);
   const saveTimeoutsRef = useRef<Record<string, NodeJS.Timeout>>({});
   const userIdRef = useRef<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useFileUpload();
 
   // User data from database
   const [userData, setUserData] = useState({
@@ -125,6 +129,35 @@ const ProfilePageDisabled = () => {
         console.error(`Error saving ${fieldName}:`, error);
       }
     }, 500);
+  };
+
+  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !userIdRef.current) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Choose an image", description: "Profile pictures must be image files.", variant: "destructive" });
+      return;
+    }
+
+    const uploaded = await uploadFile(file, "profile-pictures");
+    if (!uploaded) {
+      toast({ title: "Upload failed", description: "We could not upload your photo. Try again.", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase
+      .from("user_profiles")
+      .update({ profile_picture: uploaded.publicUrl })
+      .eq("user_id", userIdRef.current);
+    if (error) {
+      console.error("Error saving profile picture:", error);
+      toast({ title: "Profile picture could not be saved", description: "Check your connection and try again.", variant: "destructive" });
+      return;
+    }
+
+    setUserData((prev) => ({ ...prev, profilePicture: uploaded.publicUrl }));
   };
 
   // Fetch user profile data from Supabase
@@ -425,9 +458,19 @@ const ProfilePageDisabled = () => {
                         {userData.lastName[0]}
                       </AvatarFallback>
                     </Avatar>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAvatarChange}
+                    />
                     <Button
                       size="sm"
                       className="absolute -bottom-2 -right-2 rounded-full w-8 h-8 p-0 sheraton-gradient"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={isUploading}
+                      aria-label="Change profile picture"
                     >
                       <Camera className="h-4 w-4" />
                     </Button>
