@@ -2169,7 +2169,7 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers to earn rewards and build your trusted network
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-secondary">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
@@ -2180,8 +2180,8 @@ const ServicesProfilePage = () => {
                           disabled={!rewardsSummary?.referralCode}
                           aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
                           className={cn(
-                            "dark:border-2 dark:border-sheraton-gold dark:bg-background dark:text-foreground dark:hover:bg-sheraton-gold/10",
-                            isReferralCodeCopied && "dark:bg-sheraton-gold dark:text-black dark:hover:bg-sheraton-gold/90"
+                            "dark:!bg-sheraton-navy-light dark:!text-white dark:hover:!bg-sheraton-navy-light/80",
+                            isReferralCodeCopied && "dark:!bg-sheraton-gold dark:!text-black dark:hover:!bg-sheraton-gold/90"
                           )}
                         >
                           {isReferralCodeCopied ? (
@@ -2201,7 +2201,7 @@ const ServicesProfilePage = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-secondary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Users className="h-4 w-4 text-sheraton-gold" />
@@ -2230,7 +2230,7 @@ const ServicesProfilePage = () => {
                         </CardContent>
                       </Card>
 
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-secondary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Briefcase className="h-4 w-4 text-sheraton-gold" />
@@ -2326,7 +2326,7 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers and earn rewards
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-secondary">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
@@ -2341,7 +2341,7 @@ const ServicesProfilePage = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-secondary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Users className="h-4 w-4 text-sheraton-gold" />
@@ -2370,7 +2370,7 @@ const ServicesProfilePage = () => {
                         </CardContent>
                       </Card>
 
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-secondary">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Briefcase className="h-4 w-4 text-sheraton-gold" />

@@ -1090,7 +1090,7 @@ const ProfilePage = () => {
                   <p className="text-muted-foreground mb-4">
                     For each friend who joins and makes their first booking
                   </p>
-                  <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border">
+                  <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-secondary">
                     <code className="font-mono text-lg">
                       {generateReferralCode()}
                     </code>
@@ -1101,8 +1101,8 @@ const ProfilePage = () => {
                       disabled={!rewards?.referralCode}
                       aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
                       className={cn(
-                        "dark:border-2 dark:border-sheraton-gold dark:bg-background dark:text-foreground dark:hover:bg-sheraton-gold/10",
-                        isReferralCodeCopied && "dark:bg-sheraton-gold dark:text-black dark:hover:bg-sheraton-gold/90"
+                        "dark:!bg-sheraton-navy-light dark:!text-white dark:hover:!bg-sheraton-navy-light/80",
+                        isReferralCodeCopied && "dark:!bg-sheraton-gold dark:!text-black dark:hover:!bg-sheraton-gold/90"
                       )}
                     >
                       {isReferralCodeCopied ? (
