@@ -7,6 +7,7 @@ import { BillingTab } from "./components/BillingTab";
 import { supabase } from "../lib/supabase";
 import { useToast } from "../hooks/use-toast";
 import { useHotelTenant } from "../lib/hotelTenant";
+import { shareReferralInvitation } from "../lib/referralShare";
 import { useFileUpload } from "../hooks/useFileUpload";
 import { taxEntityTypes } from "../lib/booksTaxSummary";
 import { fetchCurrentHotelRewards, updateCurrentHotelRewardsEnrollment, useRewardsPoints, type HotelRewardsSummary } from "../lib/rewardsPointsContext";
@@ -67,6 +68,7 @@ import {
   TrendingUp,
   Award,
   Share2,
+  Check,
   Copy,
   Receipt,
   History,
@@ -479,21 +481,32 @@ const ServicesProfilePage = () => {
 
   const generateServiceCode = () => rewardsSummary?.referralCode || "Loading…";
 
+  const [isReferralCodeCopied, setIsReferralCodeCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isReferralCodeCopied) return;
+    const timeout = window.setTimeout(() => setIsReferralCodeCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [isReferralCodeCopied]);
+
   const copyServiceCode = async () => {
     if (!rewardsSummary?.referralCode) return;
-    await navigator.clipboard.writeText(rewardsSummary.referralCode);
-    toast({ title: "Referral code copied" });
+    try {
+      await navigator.clipboard.writeText(rewardsSummary.referralCode);
+      setIsReferralCodeCopied(true);
+    } catch {
+      toast({ title: "Referral code could not be copied", variant: "destructive" });
+    }
   };
 
   const shareReferralLink = async () => {
     if (!rewardsSummary?.referralCode) return;
-    const url = `${window.location.origin}/register?ref=${encodeURIComponent(rewardsSummary.referralCode)}`;
-    if (navigator.share) {
-      await navigator.share({ title: "Join me", text: "Use my referral code when you sign up.", url });
-      return;
+    try {
+      const result = await shareReferralInvitation(rewardsSummary.referralCode);
+      if (result === "copied") toast({ title: "Referral link copied" });
+    } catch {
+      toast({ title: "Referral link could not be shared", variant: "destructive" });
     }
-    await navigator.clipboard.writeText(url);
-    toast({ title: "Referral link copied" });
   };
 
   const refreshCurrentHotelRewards = async () => {
@@ -2159,8 +2172,21 @@ const ServicesProfilePage = () => {
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
-                        <Button size="sm" onClick={copyServiceCode} disabled={!rewardsSummary?.referralCode}>
-                          <Copy className="h-4 w-4" />
+                        <Button
+                          size="sm"
+                          variant={isReferralCodeCopied ? "secondary" : "default"}
+                          onClick={copyServiceCode}
+                          disabled={!rewardsSummary?.referralCode}
+                          aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                        >
+                          {isReferralCodeCopied ? (
+                            <>
+                              <Check className="h-4 w-4 mr-1" />
+                              Copied
+                            </>
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
                         </Button>
                       </div>
                       <Button className="mt-4 sheraton-gradient text-white" onClick={shareReferralLink} disabled={!rewardsSummary?.referralCode}>

@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useToast } from "../hooks/use-toast";
+import { shareReferralInvitation } from "../lib/referralShare";
 import { Button } from "../components/ui/button";
 import { supabase } from "../lib/supabase";
 import { useFileUpload } from "../hooks/useFileUpload";
@@ -51,6 +53,7 @@ import {
   TrendingUp,
   Award,
   Share2,
+  Check,
   Copy,
   Receipt,
   History,
@@ -74,6 +77,7 @@ import { format, addDays } from "date-fns";
 
 const ProfilePage = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("dashboard");
   const [isEditing, setIsEditing] = useState(false);
   const [showLoyaltyDetails, setShowLoyaltyDetails] = useState(false);
@@ -292,8 +296,34 @@ const ProfilePage = () => {
     return rewards?.referralCode ?? "";
   };
 
-  const copyReferralCode = () => {
-    navigator.clipboard.writeText(generateReferralCode());
+  const [isReferralCodeCopied, setIsReferralCodeCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isReferralCodeCopied) return;
+    const timeout = window.setTimeout(() => setIsReferralCodeCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [isReferralCodeCopied]);
+
+  const copyReferralCode = async () => {
+    const code = generateReferralCode();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setIsReferralCodeCopied(true);
+    } catch {
+      toast({ title: "Referral code could not be copied", variant: "destructive" });
+    }
+  };
+
+  const shareReferral = async () => {
+    const code = generateReferralCode();
+    if (!code) return;
+    try {
+      const result = await shareReferralInvitation(code);
+      if (result === "copied") toast({ title: "Referral link copied" });
+    } catch {
+      toast({ title: "Referral link could not be shared", variant: "destructive" });
+    }
   };
 
   return (
@@ -1063,11 +1093,24 @@ const ProfilePage = () => {
                     <code className="font-mono text-lg">
                       {generateReferralCode()}
                     </code>
-                    <Button size="sm" onClick={copyReferralCode}>
-                      <Copy className="h-4 w-4" />
+                    <Button
+                      size="sm"
+                      variant={isReferralCodeCopied ? "secondary" : "default"}
+                      onClick={copyReferralCode}
+                      disabled={!rewards?.referralCode}
+                      aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                    >
+                      {isReferralCodeCopied ? (
+                        <>
+                          <Check className="h-4 w-4 mr-1" />
+                          Copied
+                        </>
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
                     </Button>
                   </div>
-                  <Button className="mt-4 sheraton-gradient text-white">
+                  <Button className="mt-4 sheraton-gradient text-white" onClick={shareReferral} disabled={!rewards?.referralCode}>
                     <Share2 className="h-4 w-4 mr-2" />
                     Share Invitation
                   </Button>
