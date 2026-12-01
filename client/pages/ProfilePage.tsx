@@ -565,7 +565,7 @@ const ProfilePage = () => {
                     </h3>
                     {upcomingOffers.length === 0 && (
                       <p className="text-sm text-muted-foreground">
-                        Exclusive offers will appear here when they're available for you.
+                        Exclusive offers for you will appear here
                       </p>
                     )}
                     {upcomingOffers.slice(0, 2).map((offer) => (
