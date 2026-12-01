@@ -274,6 +274,10 @@ const ProfilePage = () => {
 
   const birthdayCountdown = getBirthdayCountdown();
 
+  const birthdayTeaser = (rewards?.offers ?? []).find(
+    (offer) => offer.audience === "birthday",
+  );
+
   const upcomingOffers = (rewards?.offers ?? []).filter(
     (offer) =>
       offer.audience !== "birthday" ||
@@ -464,7 +468,17 @@ const ProfilePage = () => {
                         </h3>
                       </div>
                       <p className="text-sm text-pink-600 mb-3">
-                        Add your birthday to unlock a special birthday offer.
+                        {birthdayTeaser ? (
+                          <>
+                            Unlock your birthday treat:{" "}
+                            <span className="font-medium">
+                              {birthdayTeaser.emoji} {birthdayTeaser.description}
+                            </span>
+                            . Add your birthday to unlock it.
+                          </>
+                        ) : (
+                          "Add your birthday to unlock a special birthday offer."
+                        )}
                       </p>
                       <Button
                         size="sm"
@@ -676,7 +690,7 @@ const ProfilePage = () => {
                     </Button>
                     <Button
                       variant="outline"
-                      className="border-white text-white hover:bg-white/10"
+                      className="border-white bg-white/10 text-white hover:bg-white/20"
                     >
                       <Gift className="h-4 w-4 mr-2" />
                       Redeem
