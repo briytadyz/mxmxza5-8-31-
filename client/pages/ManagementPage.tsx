@@ -83,12 +83,14 @@ import { format, subDays, subMonths } from "date-fns";
 import { supabase } from "../lib/supabase";
 import { useHotelTenant } from "../lib/hotelTenant";
 import HotelLoyaltySettings from "./components/HotelLoyaltySettings";
+import HotelLoyaltyTiersSettings from "./components/HotelLoyaltyTiersSettings";
 import HotelLoyaltyOffersSettings from "./components/HotelLoyaltyOffersSettings";
 
 const ManagementPage = () => {
   const { tenant, loading: tenantLoading } = useHotelTenant();
   const [searchParams] = useSearchParams();
   const [canManageRewards, setCanManageRewards] = useState(false);
+  const [loyaltyTiersVersion, setLoyaltyTiersVersion] = useState(0);
   const [activeTab, setActiveTab] = useState("overview");
   const [dateRange, setDateRange] = useState("30days");
 
@@ -1065,7 +1067,16 @@ const ManagementPage = () => {
           {canManageRewards && tenant && (
             <TabsContent value="rewards" className="space-y-6">
               <HotelLoyaltySettings organizationId={tenant.organizationId} hotelName={tenant.name} />
-              <HotelLoyaltyOffersSettings organizationId={tenant.organizationId} hotelName={tenant.name} />
+              <HotelLoyaltyTiersSettings
+                organizationId={tenant.organizationId}
+                hotelName={tenant.name}
+                onTiersChanged={() => setLoyaltyTiersVersion((version) => version + 1)}
+              />
+              <HotelLoyaltyOffersSettings
+                organizationId={tenant.organizationId}
+                hotelName={tenant.name}
+                tiersVersion={loyaltyTiersVersion}
+              />
             </TabsContent>
           )}
         </Tabs>

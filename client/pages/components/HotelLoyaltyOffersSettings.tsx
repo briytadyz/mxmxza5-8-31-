@@ -74,7 +74,15 @@ const describeOffer = (offer: ManagedOffer) => {
   return [audience, destination, offer.validUntil ? `Valid until ${offer.validUntil}` : null].filter(Boolean).join(" · ");
 };
 
-const HotelLoyaltyOffersSettings = ({ organizationId, hotelName }: { organizationId: string; hotelName: string }) => {
+const HotelLoyaltyOffersSettings = ({
+  organizationId,
+  hotelName,
+  tiersVersion,
+}: {
+  organizationId: string;
+  hotelName: string;
+  tiersVersion: number;
+}) => {
   const [offers, setOffers] = useState<ManagedOffer[]>([]);
   const [tierNames, setTierNames] = useState<string[]>([]);
   const [form, setForm] = useState<OfferForm | null>(null);
@@ -98,7 +106,7 @@ const HotelLoyaltyOffersSettings = ({ organizationId, hotelName }: { organizatio
 
   useEffect(() => {
     void loadOffers();
-  }, [loadOffers]);
+  }, [loadOffers, tiersVersion]);
 
   const setField = <K extends keyof OfferForm>(key: K, value: OfferForm[K]) => {
     setForm((previous) => (previous ? { ...previous, [key]: value } : previous));
@@ -243,7 +251,7 @@ const HotelLoyaltyOffersSettings = ({ organizationId, hotelName }: { organizatio
                       {tierNames.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                  {!tierNames.length && <p className="text-xs text-muted-foreground">This hotel has no loyalty tiers yet.</p>}
+                  {!tierNames.length && <p className="text-xs text-muted-foreground">Add a loyalty tier above first.</p>}
                 </div>
               )}
               <div className="space-y-2">
