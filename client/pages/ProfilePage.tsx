@@ -1101,8 +1101,8 @@ const ProfilePage = () => {
                       disabled={!rewards?.referralCode}
                       aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
                       className={cn(
-                        "dark:!bg-slate-500 dark:!text-white dark:hover:!bg-slate-400",
-                        isReferralCodeCopied && "dark:!bg-emerald-600 dark:!text-white dark:hover:!bg-emerald-600"
+                        "dark:!bg-green-600 dark:!text-white dark:hover:!bg-green-500",
+                        isReferralCodeCopied && "dark:!bg-white dark:!text-green-700 dark:hover:!bg-white"
                       )}
                     >
                       {isReferralCodeCopied ? (
