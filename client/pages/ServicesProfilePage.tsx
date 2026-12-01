@@ -2180,8 +2180,8 @@ const ServicesProfilePage = () => {
                           disabled={!rewardsSummary?.referralCode}
                           aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
                           className={cn(
-                            "dark:!bg-sheraton-navy-light dark:!text-white dark:hover:!bg-sheraton-navy-light/80",
-                            isReferralCodeCopied && "dark:!bg-sheraton-gold dark:!text-black dark:hover:!bg-sheraton-gold/90"
+                            "dark:!bg-slate-500 dark:!text-white dark:hover:!bg-slate-400",
+                            isReferralCodeCopied && "dark:!bg-emerald-600 dark:!text-white dark:hover:!bg-emerald-600"
                           )}
                         >
                           {isReferralCodeCopied ? (
