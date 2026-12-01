@@ -11,6 +11,7 @@ update public.hotel_loyalty_programs
        staff_invitee_bonus_points = invitee_bonus_points;
 
 drop function if exists public.configure_hotel_loyalty_program(uuid, text, integer, numeric, integer, integer, integer, integer, numeric, text, text, boolean);
+drop function if exists public.configure_hotel_loyalty_program(uuid, text, integer, numeric, integer, integer, integer, integer, integer, numeric, text, text, boolean);
 
 create or replace function public.configure_hotel_loyalty_program(
   target_organization_id uuid,
