@@ -563,6 +563,11 @@ const ProfilePage = () => {
                     <h3 className="font-semibold text-sheraton-navy">
                       Exclusive Offers For You
                     </h3>
+                    {upcomingOffers.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        Exclusive offers will appear here when they're available for you.
+                      </p>
+                    )}
                     {upcomingOffers.slice(0, 2).map((offer) => (
                       <div
                         key={offer.id}
