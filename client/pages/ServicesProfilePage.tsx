@@ -2174,15 +2174,14 @@ const ServicesProfilePage = () => {
                           {generateServiceCode()}
                         </code>
                         <Button
-                          variant="outline"
+                          size="sm"
+                          variant={isReferralCodeCopied ? "secondary" : "default"}
                           onClick={copyServiceCode}
                           disabled={!rewardsSummary?.referralCode}
                           aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
                           className={cn(
-                            "h-9 border-2 px-3",
-                            isReferralCodeCopied
-                              ? "border-sheraton-gold bg-sheraton-gold text-black hover:bg-sheraton-gold/90"
-                              : "border-sheraton-gold text-foreground hover:bg-sheraton-gold/10"
+                            "dark:border-2 dark:border-sheraton-gold dark:bg-background dark:text-foreground dark:hover:bg-sheraton-gold/10",
+                            isReferralCodeCopied && "dark:bg-sheraton-gold dark:text-black dark:hover:bg-sheraton-gold/90"
                           )}
                         >
                           {isReferralCodeCopied ? (
