@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useToast } from "../hooks/use-toast";
 import { shareReferralInvitation } from "../lib/referralShare";
 import { Button } from "../components/ui/button";
+import { cn } from "../lib/utils";
 import { supabase } from "../lib/supabase";
 import { useFileUpload } from "../hooks/useFileUpload";
 import { toast } from "../hooks/use-toast";
@@ -1094,11 +1095,16 @@ const ProfilePage = () => {
                       {generateReferralCode()}
                     </code>
                     <Button
-                      size="sm"
-                      variant={isReferralCodeCopied ? "secondary" : "default"}
+                      variant="outline"
                       onClick={copyReferralCode}
                       disabled={!rewards?.referralCode}
                       aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                      className={cn(
+                        "h-9 border-2 px-3",
+                        isReferralCodeCopied
+                          ? "border-sheraton-gold bg-sheraton-gold text-black hover:bg-sheraton-gold/90"
+                          : "border-sheraton-gold text-foreground hover:bg-sheraton-gold/10"
+                      )}
                     >
                       {isReferralCodeCopied ? (
                         <>

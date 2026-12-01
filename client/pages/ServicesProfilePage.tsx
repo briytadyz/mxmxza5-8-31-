@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { AppRole, isWorkerRole } from "../lib/roles";
 import { CompactFooter } from "../components/layout/Footer";
 import { Button } from "../components/ui/button";
+import { cn } from "../lib/utils";
 import { BillingTab } from "./components/BillingTab";
 import { supabase } from "../lib/supabase";
 import { useToast } from "../hooks/use-toast";
@@ -2173,11 +2174,16 @@ const ServicesProfilePage = () => {
                           {generateServiceCode()}
                         </code>
                         <Button
-                          size="sm"
-                          variant={isReferralCodeCopied ? "secondary" : "default"}
+                          variant="outline"
                           onClick={copyServiceCode}
                           disabled={!rewardsSummary?.referralCode}
                           aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                          className={cn(
+                            "h-9 border-2 px-3",
+                            isReferralCodeCopied
+                              ? "border-sheraton-gold bg-sheraton-gold text-black hover:bg-sheraton-gold/90"
+                              : "border-sheraton-gold text-foreground hover:bg-sheraton-gold/10"
+                          )}
                         >
                           {isReferralCodeCopied ? (
                             <>
