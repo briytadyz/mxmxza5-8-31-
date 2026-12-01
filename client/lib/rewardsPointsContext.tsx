@@ -22,6 +22,7 @@ export type HotelRewardsSummary = {
     emoji: string;
     audience: "everyone" | "birthday" | "tier";
     validUntil: string | null;
+    actionPath: string | null;
   }>;
   policy: {
     pointsPer1000Ugx: number;

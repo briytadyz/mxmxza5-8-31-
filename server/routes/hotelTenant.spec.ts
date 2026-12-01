@@ -27,6 +27,10 @@ describe("getHotelRewards", () => {
         primary_color: null,
         accent_color: null,
       }]), { status: 200 });
+      if (url.endsWith("/rpc/ensure_hotel_loyalty_referral_code")) {
+        expect(JSON.parse(String(init?.body))).toEqual({ target_organization_id: organizationId, target_user_id: userId });
+        return new Response(null, { status: 200 });
+      }
       if (url.endsWith("/rpc/get_hotel_loyalty_program_for_tenant")) {
         expect(JSON.parse(String(init?.body))).toEqual({ target_organization_id: organizationId, target_user_id: userId });
         return new Response(JSON.stringify({ organizationId, availablePoints: 20 }), { status: 200 });

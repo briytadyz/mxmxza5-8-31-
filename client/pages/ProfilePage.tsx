@@ -584,12 +584,16 @@ const ProfilePage = () => {
                             </p>
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          className="sheraton-gradient text-white"
-                        >
-                          Claim
-                        </Button>
+                        {offer.actionPath && (
+                          <Link to={offer.actionPath}>
+                            <Button
+                              size="sm"
+                              className="sheraton-gradient text-white"
+                            >
+                              Claim
+                            </Button>
+                          </Link>
+                        )}
                       </div>
                     ))}
                   </div>

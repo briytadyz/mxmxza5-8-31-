@@ -468,6 +468,10 @@ export const getHotelRewards: RequestHandler = async (request, response) => {
   try {
     const tenant = await resolveRequestHotelTenant(request);
     const userId = await getAuthenticatedUserId(request.headers.authorization);
+    await callTenantRpc("ensure_hotel_loyalty_referral_code", {
+      target_organization_id: tenant.organizationId,
+      target_user_id: userId,
+    });
     const rewards = await callTenantRpc("get_hotel_loyalty_program_for_tenant", {
       target_organization_id: tenant.organizationId,
       target_user_id: userId,
