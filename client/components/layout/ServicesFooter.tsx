@@ -9,6 +9,9 @@ import {
   Instagram,
   Twitter,
   Youtube,
+  Phone,
+  Mail,
+  MapPin,
   Award,
   Shield,
   Zap,
@@ -153,6 +156,26 @@ const ServicesFooter = () => {
             <h3 className="text-lg font-semibold text-sheraton-gold">
               Get in Touch
             </h3>
+            <div className="space-y-3">
+              {tenant?.contactPhone && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Phone className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactPhone}</span>
+                </div>
+              )}
+              {tenant?.contactEmail && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Mail className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactEmail}</span>
+                </div>
+              )}
+              {tenant?.contactAddress && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <MapPin className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactAddress}</span>
+                </div>
+              )}
+            </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-sheraton-gold">
                 Stay Updated

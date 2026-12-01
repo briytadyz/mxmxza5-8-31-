@@ -47,6 +47,7 @@ import {
 } from "./routes/platformAdminHotels.js";
 import {
   getHotelTenant,
+  saveHotelContactDetails,
   getHotelRewards,
   updateHotelRewardsEnrollment,
   getPublicHotelBookingData,
@@ -91,6 +92,7 @@ export function createServer() {
   app.post("/api/platform/hotels/verify-domain", verifyPlatformHotelDomain);
   app.post("/api/platform/hotels/activate", activatePlatformHotel);
   app.get("/api/hotel-tenant", getHotelTenant);
+  app.post("/api/hotel-details/manage", saveHotelContactDetails);
   app.get("/api/hotel-rewards", getHotelRewards);
   app.post("/api/hotel-rewards/enrollment", updateHotelRewardsEnrollment);
   app.post("/api/hotel-complaints", submitHotelComplaint);

@@ -7,6 +7,9 @@ export type ResolvedHotelTenant = {
   logoUrl: string | null;
   primaryColor: string | null;
   accentColor: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  contactAddress: string | null;
 };
 
 type TenantRow = {
@@ -16,6 +19,9 @@ type TenantRow = {
   logo_url: string | null;
   primary_color: string | null;
   accent_color: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  contact_address: string | null;
 };
 
 type MenuItemRow = Record<string, unknown> & {
@@ -77,8 +83,11 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
       logo_url: string | null;
       primary_color: string | null;
       accent_color: string | null;
+      contact_phone: string | null;
+      contact_email: string | null;
+      contact_address: string | null;
     }>>(
-      `hotel_tenant_settings?organization_id=eq.${encodeURIComponent(previewOrganizationId)}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color&limit=1`,
+      `hotel_tenant_settings?organization_id=eq.${encodeURIComponent(previewOrganizationId)}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color,contact_phone,contact_email,contact_address&limit=1`,
     );
     const previewTenant = previewTenants[0];
     if (!previewTenant) throw new Error("Builder preview hotel is not active");
@@ -89,6 +98,9 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
       logoUrl: previewTenant.logo_url,
       primaryColor: previewTenant.primary_color,
       accentColor: previewTenant.accent_color,
+      contactPhone: previewTenant.contact_phone,
+      contactEmail: previewTenant.contact_email,
+      contactAddress: previewTenant.contact_address,
     };
   }
 
@@ -111,6 +123,9 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
     logoUrl: tenant.logo_url,
     primaryColor: tenant.primary_color,
     accentColor: tenant.accent_color,
+    contactPhone: tenant.contact_phone,
+    contactEmail: tenant.contact_email,
+    contactAddress: tenant.contact_address,
   };
 };
 
@@ -460,6 +475,45 @@ export const getHotelTenant: RequestHandler = async (request, response) => {
     response.json(await resolveRequestHotelTenant(request));
   } catch (error) {
     response.status(404).json({ error: error instanceof Error ? error.message : "This hotel domain is not configured" });
+  }
+};
+
+const optionalContactText = (value: unknown, maximumLength: number, pattern?: RegExp) => {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") throw hotelOfferError("Contact details are invalid", 400);
+  const text = value.trim();
+  if (!text) return null;
+  if (text.length > maximumLength || (pattern && !pattern.test(text))) throw hotelOfferError("Contact details are invalid", 400);
+  return text;
+};
+
+export const saveHotelContactDetails: RequestHandler = async (request, response) => {
+  try {
+    const tenant = await requireHotelManager(request);
+    const body = request.body as Record<string, unknown>;
+    const contact = {
+      contact_phone: optionalContactText(body.phone, 40, /^\+?[0-9][0-9 ()\-.]{5,39}$/),
+      contact_email: optionalContactText(body.email, 320, /^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+      contact_address: optionalContactText(body.address, 300),
+    };
+    const { supabaseUrl } = configuration();
+    const updateResponse = await fetch(
+      `${supabaseUrl}/rest/v1/hotel_tenant_settings?organization_id=eq.${encodeURIComponent(tenant.organizationId)}&select=organization_id`,
+      {
+        method: "PATCH",
+        headers: { ...serviceHeaders(true), Prefer: "return=representation" },
+        body: JSON.stringify({ ...contact, updated_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(10_000),
+      },
+    );
+    const rows = await updateResponse.json().catch(() => null) as Array<{ organization_id: string }> | null;
+    if (!updateResponse.ok || !rows?.length) throw hotelOfferError("Hotel details could not be saved", 503);
+    setPrivateTenantResponse(response);
+    response.json({ ok: true });
+  } catch (error) {
+    const status = (error as Error & { status?: number }).status
+      ?? (error instanceof Error && error.message.includes("Authentication") ? 401 : 400);
+    response.status(status).json({ error: error instanceof Error ? error.message : "Hotel details could not be saved" });
   }
 };
 

@@ -6,6 +6,9 @@ export type HotelTenant = {
   logoUrl: string | null;
   primaryColor: string | null;
   accentColor: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  contactAddress: string | null;
 };
 
 type HotelTenantState = {

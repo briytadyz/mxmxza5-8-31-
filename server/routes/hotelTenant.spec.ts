@@ -270,7 +270,7 @@ describe("resolveRequestHotelTenant", () => {
       accentColor: "#abcdef",
     });
     expect(fetch).toHaveBeenCalledWith(
-      `https://example.supabase.co/rest/v1/hotel_tenant_settings?organization_id=eq.${organizationId}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color&limit=1`,
+      `https://example.supabase.co/rest/v1/hotel_tenant_settings?organization_id=eq.${organizationId}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color,contact_phone,contact_email,contact_address&limit=1`,
       expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer service-role-key" }) }),
     );
   });

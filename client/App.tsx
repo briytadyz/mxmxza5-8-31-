@@ -39,6 +39,7 @@ import ConciergePage from "./pages/ConciergePage";
 import OffersPage from "./pages/OffersPage";
 import HotelOffersPage from "./pages/HotelOffersPage";
 import HotelOffersManagementPage from "./pages/HotelOffersManagementPage";
+import HotelDetailsManagementPage from "./pages/HotelDetailsManagementPage";
 import HotelSpaPage from "./pages/HotelSpaPage";
 import HotelSpaManagementPage from "./pages/HotelSpaManagementPage";
 import WorkersPage from "./pages/WorkersPage";
@@ -196,6 +197,7 @@ function RouteAwareFooter() {
     "/billing",
     "/offers/manage",
     "/spa/manage",
+    "/hotel-details/manage",
   ];
   const matchesPath = (paths: string[]) => paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
@@ -262,6 +264,7 @@ function AppShell() {
           <Route path="/concierge" element={<ConciergePage />} />
           <Route path="/offers" element={<HotelOffersPage />} />
           <Route path="/offers/manage" element={<HotelOffersManagementPage />} />
+          <Route path="/hotel-details/manage" element={<HotelDetailsManagementPage />} />
           <Route path="/offers-dev" element={<OffersPage />} />
           <Route path="/spa" element={<HotelSpaPage />} />
           <Route path="/spa/manage" element={<HotelSpaManagementPage />} />
