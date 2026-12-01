@@ -1055,7 +1055,7 @@ const ProfilePage = () => {
               <CardContent className="space-y-6">
                 <div className="text-center p-6 bg-sheraton-gold/10 rounded-lg">
                   <Gift className="h-12 w-12 mx-auto mb-4 text-sheraton-gold" />
-                  <h3 className="text-xl font-bold mb-2">Earn 1,000 Points</h3>
+                  <h3 className="text-xl font-bold mb-2">Earn {rewards?.policy.referrerBonusPoints ?? 250} Points</h3>
                   <p className="text-muted-foreground mb-4">
                     For each friend who joins and makes their first booking
                   </p>
