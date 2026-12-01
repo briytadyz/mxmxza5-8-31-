@@ -2,15 +2,13 @@ import { Link } from "react-router-dom";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import QuickFeedback from "../feedback/QuickFeedback";
+import { useHotelTenant } from "../../lib/hotelTenant";
 import {
   Briefcase,
   Facebook,
   Instagram,
   Twitter,
   Youtube,
-  Phone,
-  Mail,
-  MapPin,
   Award,
   Shield,
   Zap,
@@ -18,6 +16,7 @@ import {
 
 const ServicesFooter = () => {
   const currentYear = new Date().getFullYear();
+  const { tenant } = useHotelTenant();
 
   return (
     <footer className="bg-sheraton-navy text-white">
@@ -28,7 +27,7 @@ const ServicesFooter = () => {
             <Link to="/" className="flex items-center space-x-2">
               <Briefcase className="h-8 w-8 text-sheraton-gold" />
               <div className="flex flex-col">
-                <span className="text-xl font-bold">Service Platform</span>
+                <span className="text-xl font-bold">{tenant?.name || "Hotel"}</span>
                 <span className="text-xs text-sheraton-gold font-medium tracking-wide">
                   OPERATIONS
                 </span>
@@ -154,21 +153,6 @@ const ServicesFooter = () => {
             <h3 className="text-lg font-semibold text-sheraton-gold">
               Get in Touch
             </h3>
-            <div className="space-y-3">
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Phone className="h-4 w-4 text-sheraton-gold" />
-                <span>+1 (555) OPERATIONS</span>
-              </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Mail className="h-4 w-4 text-sheraton-gold" />
-                <span>support@serviceplatform.com</span>
-              </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <MapPin className="h-4 w-4 text-sheraton-gold" />
-                <span>Operations Center, Management City</span>
-              </div>
-            </div>
-
             <div className="space-y-2">
               <p className="text-sm font-medium text-sheraton-gold">
                 Stay Updated
@@ -217,7 +201,7 @@ const ServicesFooter = () => {
                 Terms of Service
               </Link>
               <span>
-                © {currentYear} Service Platform. All rights reserved.
+                © {currentYear} {tenant?.name || "Hotel"}. All rights reserved.
               </span>
             </div>
           </div>
