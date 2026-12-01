@@ -2168,7 +2168,7 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers to earn rewards and build your trusted network
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-white rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
@@ -2321,7 +2321,7 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers and earn rewards
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-white rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
