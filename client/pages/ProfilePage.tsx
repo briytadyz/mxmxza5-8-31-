@@ -1090,7 +1090,7 @@ const ProfilePage = () => {
                   <p className="text-muted-foreground mb-4">
                     For each friend who joins and makes their first booking
                   </p>
-                  <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-secondary">
+                  <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-slate-700">
                     <code className="font-mono text-lg">
                       {generateReferralCode()}
                     </code>
