@@ -83,6 +83,7 @@ import { format, subDays, subMonths } from "date-fns";
 import { supabase } from "../lib/supabase";
 import { useHotelTenant } from "../lib/hotelTenant";
 import HotelLoyaltySettings from "./components/HotelLoyaltySettings";
+import HotelLoyaltyOffersSettings from "./components/HotelLoyaltyOffersSettings";
 
 const ManagementPage = () => {
   const { tenant, loading: tenantLoading } = useHotelTenant();
@@ -1064,6 +1065,7 @@ const ManagementPage = () => {
           {canManageRewards && tenant && (
             <TabsContent value="rewards" className="space-y-6">
               <HotelLoyaltySettings organizationId={tenant.organizationId} hotelName={tenant.name} />
+              <HotelLoyaltyOffersSettings organizationId={tenant.organizationId} hotelName={tenant.name} />
             </TabsContent>
           )}
         </Tabs>
