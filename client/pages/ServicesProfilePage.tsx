@@ -449,7 +449,7 @@ const ServicesProfilePage = () => {
     {
       id: "referral-reward",
       title: "Qualified referral reward",
-      description: `${rewardsSummary?.policy.referrerBonusPoints ?? 250} points after the referred member qualifies`,
+      description: `${rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points after the referred member qualifies`,
       type: "referral",
       emoji: "👥",
     },
@@ -468,7 +468,7 @@ const ServicesProfilePage = () => {
     },
     {
       activity: "Qualified referrals",
-      points: `${rewardsSummary?.policy.referrerBonusPoints ?? 250} points for each qualified referral`,
+      points: `${rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points for each qualified referral`,
       icon: Users,
     },
   ];
@@ -2180,7 +2180,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred worker completes a manager-approved task
@@ -2209,7 +2209,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred manager publishes their first hotel room
@@ -2320,7 +2320,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} Points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} Points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred worker's first approved task
@@ -2349,7 +2349,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} Points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} Points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred manager publishes their first hotel room

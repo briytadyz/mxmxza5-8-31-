@@ -28,6 +28,7 @@ export type HotelRewardsSummary = {
     pointsPer1000Ugx: number;
     guestReferralMinimumUgx: number;
     referrerBonusPoints: number;
+    staffReferrerBonusPoints: number;
     inviteeBonusPoints: number;
     taskApprovalPoints: number;
     monthlyTaskPointsCap: number;

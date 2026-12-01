@@ -16,6 +16,7 @@ type HotelProgram = {
   pointsPer1000Ugx: number;
   guestReferralMinimumUgx: number;
   referrerBonusPoints: number;
+  staffReferrerBonusPoints: number;
   inviteeBonusPoints: number;
   taskApprovalPoints: number;
   monthlyTaskPointsCap: number;
@@ -30,6 +31,7 @@ type SettingsForm = {
   pointsPer1000Ugx: string;
   guestReferralMinimumUgx: string;
   referrerBonusPoints: string;
+  staffReferrerBonusPoints: string;
   inviteeBonusPoints: string;
   taskApprovalPoints: string;
   monthlyTaskPointsCap: string;
@@ -44,6 +46,7 @@ const defaultForm: SettingsForm = {
   pointsPer1000Ugx: "1",
   guestReferralMinimumUgx: "100000",
   referrerBonusPoints: "250",
+  staffReferrerBonusPoints: "250",
   inviteeBonusPoints: "250",
   taskApprovalPoints: "50",
   monthlyTaskPointsCap: "500",
@@ -88,6 +91,7 @@ const HotelLoyaltySettings = ({ organizationId, hotelName }: { organizationId: s
             pointsPer1000Ugx: String(settings.program.pointsPer1000Ugx),
             guestReferralMinimumUgx: String(settings.program.guestReferralMinimumUgx),
             referrerBonusPoints: String(settings.program.referrerBonusPoints),
+            staffReferrerBonusPoints: String(settings.program.staffReferrerBonusPoints),
             inviteeBonusPoints: String(settings.program.inviteeBonusPoints),
             taskApprovalPoints: String(settings.program.taskApprovalPoints),
             monthlyTaskPointsCap: String(settings.program.monthlyTaskPointsCap),
@@ -126,6 +130,7 @@ const HotelLoyaltySettings = ({ organizationId, hotelName }: { organizationId: s
         target_points_per_1000_ugx: Number(form.pointsPer1000Ugx),
         target_guest_referral_minimum_ugx: Number(form.guestReferralMinimumUgx),
         target_referrer_bonus_points: Number(form.referrerBonusPoints),
+        target_staff_referrer_bonus_points: Number(form.staffReferrerBonusPoints),
         target_invitee_bonus_points: Number(form.inviteeBonusPoints),
         target_task_approval_points: Number(form.taskApprovalPoints),
         target_monthly_task_points_cap: Number(form.monthlyTaskPointsCap),
@@ -181,8 +186,13 @@ const HotelLoyaltySettings = ({ organizationId, hotelName }: { organizationId: s
               <Input id="hotel-referral-minimum" type="number" min="0.0001" step="0.01" value={form.guestReferralMinimumUgx} onChange={(event) => setField("guestReferralMinimumUgx", event.target.value)} required />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="hotel-referrer-points">Referrer bonus points</Label>
+              <Label htmlFor="hotel-referrer-points">Guest referrer bonus points</Label>
               <Input id="hotel-referrer-points" type="number" min="1" step="1" value={form.referrerBonusPoints} onChange={(event) => setField("referrerBonusPoints", event.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="hotel-staff-referrer-points">Staff referrer bonus points</Label>
+              <Input id="hotel-staff-referrer-points" type="number" min="1" step="1" value={form.staffReferrerBonusPoints} onChange={(event) => setField("staffReferrerBonusPoints", event.target.value)} required />
+              <p className="text-xs text-muted-foreground">Points for referring workers and property managers.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="hotel-invitee-points">New guest referral bonus points</Label>
