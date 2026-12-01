@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CompactFooter } from "../components/layout/Footer";
 import { useToast } from "../hooks/use-toast";
 import { shareReferralInvitation } from "../lib/referralShare";
 import { Button } from "../components/ui/button";
@@ -79,7 +80,12 @@ import { format, addDays } from "date-fns";
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() => (requestedTab === "preferences" ? "preferences" : "dashboard"));
+  useEffect(() => {
+    if (requestedTab === "preferences") setActiveTab("preferences");
+  }, [requestedTab]);
   const [isEditing, setIsEditing] = useState(false);
   const [showLoyaltyDetails, setShowLoyaltyDetails] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -1152,6 +1158,7 @@ const ProfilePage = () => {
           </TabsContent>
         </Tabs>
       </div>
+      <CompactFooter audience="guest" />
     </div>
   );
 };

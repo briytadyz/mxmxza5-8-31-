@@ -24,7 +24,7 @@ export function CompactFooter({ audience }: { audience: "guest" | "staff" }) {
   const { tenant } = useHotelTenant();
   const isGuest = audience === "guest";
   const links = [
-    { label: "Settings", to: "/profile", icon: Settings },
+    { label: "Settings", to: "/profile?tab=preferences", icon: Settings },
     { label: "Help Center", to: "/concierge", icon: CircleHelp },
     { label: "Feedback", to: "/reviews", icon: MessageSquare },
   ];
@@ -41,7 +41,7 @@ export function CompactFooter({ audience }: { audience: "guest" | "staff" }) {
           ))}
         </nav>
         <div className="flex flex-col items-center gap-2 border-t border-white/15 pt-3 text-center text-xs text-gray-300 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} {tenant?.name || (isGuest ? "IvyTowers" : "Service Platform")}. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {tenant?.name || "Hotel"}. All rights reserved.</span>
           <nav aria-label="Legal links" className="flex justify-center gap-4">
             <Link to="/privacy" className="hover:text-white">Privacy</Link>
             <Link to="/terms" className="hover:text-white">Terms</Link>
@@ -254,7 +254,7 @@ const Footer = () => {
                 Terms of Service
               </Link>
               <span>
-                © {currentYear} {tenant?.name || "IvyTowers"}. All rights reserved.
+                © {currentYear} {tenant?.name || "Hotel"}. All rights reserved.
               </span>
             </div>
           </div>

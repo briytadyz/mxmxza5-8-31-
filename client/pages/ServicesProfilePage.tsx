@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, type ChangeEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppRole, isWorkerRole } from "../lib/roles";
 import { CompactFooter } from "../components/layout/Footer";
 import { Button } from "../components/ui/button";
@@ -137,7 +137,12 @@ const ServicesProfilePage = () => {
   const { toast } = useToast();
   const { tenant } = useHotelTenant();
   const { rewardsBalance, setRewardsBalance } = useRewardsPoints();
-  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") === "rewards" ? "rewards" : "dashboard");
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() => (requestedTab === "rewards" || requestedTab === "preferences" ? requestedTab : "dashboard"));
+  useEffect(() => {
+    if (requestedTab === "preferences") setActiveTab("preferences");
+  }, [requestedTab]);
   const [isEditing, setIsEditing] = useState(false);
   const [showPerformanceDetails, setShowPerformanceDetails] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
