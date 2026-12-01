@@ -254,8 +254,8 @@ const ProfilePage = () => {
     icon: earningActivityIcons[activity.iconKey as keyof typeof earningActivityIcons] ?? Star,
   }));
 
-  const getBirthdayCountdown = () => {
-    if (!userData.birthday) return 0;
+  const getBirthdayCountdown = (): number | null => {
+    if (!userData.birthday) return null;
 
     const today = new Date();
     const currentYear = today.getFullYear();
@@ -275,7 +275,9 @@ const ProfilePage = () => {
   const birthdayCountdown = getBirthdayCountdown();
 
   const upcomingOffers = (rewards?.offers ?? []).filter(
-    (offer) => offer.audience !== "birthday" || birthdayCountdown <= 30,
+    (offer) =>
+      offer.audience !== "birthday" ||
+      (birthdayCountdown !== null && birthdayCountdown <= 30),
   );
 
   const handleSaveProfile = () => {
@@ -453,8 +455,27 @@ const ProfilePage = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Birthday Countdown */}
-                  {birthdayCountdown <= 30 && (
+                  {birthdayCountdown === null && (
+                    <div className="p-4 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg border border-pink-200">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Cake className="h-5 w-5 text-pink-500" />
+                        <h3 className="font-semibold text-pink-700">
+                          Add your birthday
+                        </h3>
+                      </div>
+                      <p className="text-sm text-pink-600 mb-3">
+                        Add your birthday to unlock a special birthday offer.
+                      </p>
+                      <Button
+                        size="sm"
+                        className="bg-pink-500 hover:bg-pink-600 text-white"
+                        onClick={() => setActiveTab("profile")}
+                      >
+                        Add Birthday
+                      </Button>
+                    </div>
+                  )}
+                  {birthdayCountdown !== null && birthdayCountdown <= 30 && (
                     <div className="p-4 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg border border-pink-200">
                       <div className="flex items-center gap-3 mb-2">
                         <Cake className="h-5 w-5 text-pink-500" />
