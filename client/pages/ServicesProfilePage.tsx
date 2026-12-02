@@ -1,12 +1,15 @@
-import { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef, type ChangeEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AppRole, isWorkerRole } from "../lib/roles";
 import { CompactFooter } from "../components/layout/Footer";
 import { Button } from "../components/ui/button";
+import { cn } from "../lib/utils";
 import { BillingTab } from "./components/BillingTab";
 import { supabase } from "../lib/supabase";
 import { useToast } from "../hooks/use-toast";
 import { useHotelTenant } from "../lib/hotelTenant";
+import { shareReferralInvitation } from "../lib/referralShare";
+import { useFileUpload } from "../hooks/useFileUpload";
 import { taxEntityTypes } from "../lib/booksTaxSummary";
 import { fetchCurrentHotelRewards, updateCurrentHotelRewardsEnrollment, useRewardsPoints, type HotelRewardsSummary } from "../lib/rewardsPointsContext";
 import {
@@ -66,6 +69,7 @@ import {
   TrendingUp,
   Award,
   Share2,
+  Check,
   Copy,
   Receipt,
   History,
@@ -133,7 +137,12 @@ const ServicesProfilePage = () => {
   const { toast } = useToast();
   const { tenant } = useHotelTenant();
   const { rewardsBalance, setRewardsBalance } = useRewardsPoints();
-  const [activeTab, setActiveTab] = useState(() => new URLSearchParams(window.location.search).get("tab") === "rewards" ? "rewards" : "dashboard");
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() => (requestedTab === "rewards" || requestedTab === "preferences" ? requestedTab : "dashboard"));
+  useEffect(() => {
+    if (requestedTab === "preferences") setActiveTab("preferences");
+  }, [requestedTab]);
   const [isEditing, setIsEditing] = useState(false);
   const [showPerformanceDetails, setShowPerformanceDetails] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -148,6 +157,8 @@ const ServicesProfilePage = () => {
   const [rewardsLoadError, setRewardsLoadError] = useState(false);
   const saveTimeoutsRef = useRef<Record<string, NodeJS.Timeout>>({});
   const userIdRef = useRef<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useFileUpload();
 
   // User data from database
   const [userData, setUserData] = useState({
@@ -446,7 +457,7 @@ const ServicesProfilePage = () => {
     {
       id: "referral-reward",
       title: "Qualified referral reward",
-      description: `${rewardsSummary?.policy.referrerBonusPoints ?? 250} points after the referred member qualifies`,
+      description: `${rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points after the referred member qualifies`,
       type: "referral",
       emoji: "👥",
     },
@@ -465,7 +476,7 @@ const ServicesProfilePage = () => {
     },
     {
       activity: "Qualified referrals",
-      points: `${rewardsSummary?.policy.referrerBonusPoints ?? 250} points for each qualified referral`,
+      points: `${rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points for each qualified referral`,
       icon: Users,
     },
   ];
@@ -476,21 +487,32 @@ const ServicesProfilePage = () => {
 
   const generateServiceCode = () => rewardsSummary?.referralCode || "Loading…";
 
+  const [isReferralCodeCopied, setIsReferralCodeCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isReferralCodeCopied) return;
+    const timeout = window.setTimeout(() => setIsReferralCodeCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [isReferralCodeCopied]);
+
   const copyServiceCode = async () => {
     if (!rewardsSummary?.referralCode) return;
-    await navigator.clipboard.writeText(rewardsSummary.referralCode);
-    toast({ title: "Referral code copied" });
+    try {
+      await navigator.clipboard.writeText(rewardsSummary.referralCode);
+      setIsReferralCodeCopied(true);
+    } catch {
+      toast({ title: "Referral code could not be copied", variant: "destructive" });
+    }
   };
 
   const shareReferralLink = async () => {
     if (!rewardsSummary?.referralCode) return;
-    const url = `${window.location.origin}/register?ref=${encodeURIComponent(rewardsSummary.referralCode)}`;
-    if (navigator.share) {
-      await navigator.share({ title: "Join me", text: "Use my referral code when you sign up.", url });
-      return;
+    try {
+      const result = await shareReferralInvitation(rewardsSummary.referralCode);
+      if (result === "copied") toast({ title: "Referral link copied" });
+    } catch {
+      toast({ title: "Referral link could not be shared", variant: "destructive" });
     }
-    await navigator.clipboard.writeText(url);
-    toast({ title: "Referral link copied" });
   };
 
   const refreshCurrentHotelRewards = async () => {
@@ -513,9 +535,45 @@ const ServicesProfilePage = () => {
     }
   };
 
+  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !userIdRef.current) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Choose an image", description: "Profile pictures must be image files.", variant: "destructive" });
+      return;
+    }
+
+    const uploaded = await uploadFile(file, "profile-pictures");
+    if (!uploaded) {
+      toast({ title: "Upload failed", description: "We could not upload your photo. Try again.", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase
+      .from("user_profiles")
+      .update({ profile_picture: uploaded.publicUrl })
+      .eq("user_id", userIdRef.current);
+    if (error) {
+      console.error("Error saving profile picture:", error);
+      toast({ title: "Profile picture could not be saved", description: "Check your connection and try again.", variant: "destructive" });
+      return;
+    }
+
+    setUserData((prev) => ({ ...prev, profilePicture: uploaded.publicUrl }));
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-sheraton-cream to-background">
       <div className="container py-8">
+        <input
+          ref={avatarInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleAvatarChange}
+        />
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mb-4">
@@ -623,6 +681,9 @@ const ServicesProfilePage = () => {
                         <Button
                           size="sm"
                           className="absolute -bottom-2 -right-2 rounded-full w-8 h-8 p-0 sheraton-gradient"
+                          onClick={() => avatarInputRef.current?.click()}
+                          disabled={isUploading}
+                          aria-label="Change profile picture"
                         >
                           <Camera className="h-4 w-4" />
                         </Button>
@@ -822,6 +883,9 @@ const ServicesProfilePage = () => {
                         <Button
                           size="sm"
                           className="absolute -bottom-2 -right-2 rounded-full w-8 h-8 p-0 sheraton-gradient"
+                          onClick={() => avatarInputRef.current?.click()}
+                          disabled={isUploading}
+                          aria-label="Change profile picture"
                         >
                           <Camera className="h-4 w-4" />
                         </Button>
@@ -2110,12 +2174,29 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers to earn rewards and build your trusted network
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-white rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-slate-700">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
-                        <Button size="sm" onClick={copyServiceCode} disabled={!rewardsSummary?.referralCode}>
-                          <Copy className="h-4 w-4" />
+                        <Button
+                          size="sm"
+                          variant={isReferralCodeCopied ? "secondary" : "default"}
+                          onClick={copyServiceCode}
+                          disabled={!rewardsSummary?.referralCode}
+                          aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                          className={cn(
+                            "!bg-green-600 !text-white hover:!bg-green-500",
+                            isReferralCodeCopied && "dark:!bg-white dark:!text-green-700 dark:hover:!bg-white"
+                          )}
+                        >
+                          {isReferralCodeCopied ? (
+                            <>
+                              <Check className="h-4 w-4 mr-1" />
+                              Copied
+                            </>
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
                         </Button>
                       </div>
                       <Button className="mt-4 sheraton-gradient text-white" onClick={shareReferralLink} disabled={!rewardsSummary?.referralCode}>
@@ -2125,7 +2206,7 @@ const ServicesProfilePage = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-slate-700">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Users className="h-4 w-4 text-sheraton-gold" />
@@ -2135,7 +2216,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred worker completes a manager-approved task
@@ -2154,7 +2235,7 @@ const ServicesProfilePage = () => {
                         </CardContent>
                       </Card>
 
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-slate-700">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Briefcase className="h-4 w-4 text-sheraton-gold" />
@@ -2164,7 +2245,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred manager publishes their first hotel room
@@ -2250,7 +2331,7 @@ const ServicesProfilePage = () => {
                       <p className="text-muted-foreground mb-4">
                         Refer qualified workers or property managers and earn rewards
                       </p>
-                      <div className="flex items-center justify-center gap-2 p-3 bg-white rounded-lg border">
+                      <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-slate-700">
                         <code className="font-mono text-lg">
                           {generateServiceCode()}
                         </code>
@@ -2265,7 +2346,7 @@ const ServicesProfilePage = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-slate-700">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Users className="h-4 w-4 text-sheraton-gold" />
@@ -2275,7 +2356,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} Points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} Points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred worker's first approved task
@@ -2294,7 +2375,7 @@ const ServicesProfilePage = () => {
                         </CardContent>
                       </Card>
 
-                      <Card className="border-2 border-sheraton-gold/30">
+                      <Card className="border-2 border-sheraton-gold/30 dark:border-0 dark:bg-slate-700">
                         <CardHeader className="pb-3">
                           <CardTitle className="text-base flex items-center gap-2">
                             <Briefcase className="h-4 w-4 text-sheraton-gold" />
@@ -2304,7 +2385,7 @@ const ServicesProfilePage = () => {
                         <CardContent className="space-y-3">
                           <div>
                             <div className="text-2xl font-bold text-sheraton-gold">
-                              {rewardsSummary?.policy.referrerBonusPoints ?? 250} Points
+                              {rewardsSummary?.policy.staffReferrerBonusPoints ?? "—"} Points
                             </div>
                             <p className="text-xs text-muted-foreground mt-1">
                               After the referred manager publishes their first hotel room

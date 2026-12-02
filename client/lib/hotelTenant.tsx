@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 export type HotelTenant = {
   organizationId: string;
   domain: string;
@@ -6,6 +6,13 @@ export type HotelTenant = {
   logoUrl: string | null;
   primaryColor: string | null;
   accentColor: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  contactAddress: string | null;
+  staffContactPhone: string | null;
+  staffContactEmail: string | null;
+  staffContactAddress: string | null;
+  hotelClassification: number | null;
 };
 
 type HotelTenantState = {
@@ -14,25 +21,91 @@ type HotelTenantState = {
   error: string | null;
 };
 
+const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
+const tenantCacheKey = (hostname: string) => `hotel-tenant:${hostname}`;
+const tenantThemeCacheKey = (hostname: string) => `hotel-theme:${hostname}`;
+
+type HotelTenantResponse = {
+  ok: boolean;
+  payload: HotelTenant | { error?: string } | null;
+};
+
+declare global {
+  interface Window {
+    hotelTenantRequest?: Promise<HotelTenantResponse | null>;
+  }
+}
+
+const requestHotelTenant = async (): Promise<HotelTenantResponse> => {
+  const response = await fetch("/api/hotel-tenant", { cache: "no-store" });
+  const payload = await response.json().catch(() => null) as HotelTenant | { error?: string } | null;
+  return { ok: response.ok, payload };
+};
+
+const readCachedTenant = (): HotelTenant | null => {
+  try {
+    return JSON.parse(localStorage.getItem(tenantCacheKey(window.location.hostname)) || "null");
+  } catch {
+    return null;
+  }
+};
+
+const tenantThemeVariables = (tenant: HotelTenant) => {
+  const primary = tenant.primaryColor ? hexToHsl(tenant.primaryColor) : null;
+  const accent = tenant.accentColor ? hexToHsl(tenant.accentColor) : null;
+  const variables: Record<string, string> = {};
+  if (primary) Object.assign(variables, { "--primary": primary, "--ring": primary, "--sheraton-navy": primary, "--sheraton-navy-light": primary });
+  if (accent) Object.assign(variables, { "--sheraton-gold": accent, "--sheraton-gold-light": accent, "--sheraton-gold-dark": accent });
+  return variables;
+};
+
+const applyThemeVariables = (variables: Record<string, string>) => {
+  for (const [name, value] of Object.entries(variables)) document.documentElement.style.setProperty(name, value);
+};
+
+const writeCachedTenant = (tenant: HotelTenant | null) => {
+  try {
+    const hostname = window.location.hostname;
+    if (!tenant) {
+      localStorage.removeItem(tenantCacheKey(hostname));
+      localStorage.removeItem(tenantThemeCacheKey(hostname));
+      return;
+    }
+    localStorage.setItem(tenantCacheKey(hostname), JSON.stringify(tenant));
+    localStorage.setItem(tenantThemeCacheKey(hostname), JSON.stringify(tenantThemeVariables(tenant)));
+  } catch {
+    // Storage can be blocked in embedded frames; the live tenant still loads.
+  }
+};
+
 const HotelTenantContext = createContext<HotelTenantState>({ tenant: null, loading: true, error: null });
 
 export function HotelTenantProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<HotelTenantState>({ tenant: null, loading: true, error: null });
+  const [state, setState] = useState<HotelTenantState>(() => {
+    const cachedTenant = readCachedTenant();
+    return { tenant: cachedTenant, loading: !cachedTenant, error: null };
+  });
 
   useEffect(() => {
     let active = true;
     const resolveTenant = async () => {
       try {
-        const response = await fetch("/api/hotel-tenant", { cache: "no-store" });
-        const payload = await response.json().catch(() => null) as HotelTenant | { error?: string } | null;
+        const result = await (window.hotelTenantRequest ?? requestHotelTenant());
         if (!active) return;
-        if (!response.ok || !payload || !("organizationId" in payload)) {
+        const payload = result?.payload;
+        if (!result?.ok || !payload || !("organizationId" in payload)) {
+          writeCachedTenant(null);
           setState({ tenant: null, loading: false, error: payload && "error" in payload ? payload.error || "This hotel domain is not configured." : "This hotel domain is not configured." });
           return;
         }
+        writeCachedTenant(payload);
         setState({ tenant: payload, loading: false, error: null });
       } catch {
-        if (active) setState({ tenant: null, loading: false, error: "This hotel domain is not configured." });
+        if (active) {
+          setState((current) => current.tenant
+            ? { ...current, loading: false }
+            : { tenant: null, loading: false, error: "This hotel domain is not configured." });
+        }
       }
     };
 
@@ -43,21 +116,15 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!state.tenant) return;
-    const primaryColor = state.tenant.primaryColor ? hexToHsl(state.tenant.primaryColor) : null;
-    const accentColor = state.tenant.accentColor ? hexToHsl(state.tenant.accentColor) : null;
-    if (primaryColor) {
-      document.documentElement.style.setProperty("--primary", primaryColor);
-      document.documentElement.style.setProperty("--ring", primaryColor);
-      document.documentElement.style.setProperty("--sheraton-navy", primaryColor);
-      document.documentElement.style.setProperty("--sheraton-navy-light", primaryColor);
-    }
-    if (accentColor) {
-      document.documentElement.style.setProperty("--sheraton-gold", accentColor);
-      document.documentElement.style.setProperty("--sheraton-gold-light", accentColor);
-      document.documentElement.style.setProperty("--sheraton-gold-dark", accentColor);
-    }
+    if (state.loading) return;
+    document.title = state.tenant?.name ? `${state.tenant.name} Special Guest Experience` : defaultDocumentTitle;
+  }, [state.loading, state.tenant]);
+
+  useLayoutEffect(() => {
+    if (state.tenant) applyThemeVariables(tenantThemeVariables(state.tenant));
   }, [state.tenant]);
+
+  if (state.loading) return <div className="min-h-screen bg-background" />;
 
   return <HotelTenantContext.Provider value={state}>{children}</HotelTenantContext.Provider>;
 }

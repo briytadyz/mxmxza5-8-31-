@@ -13,11 +13,24 @@ export type HotelRewardsSummary = {
   referralCode: string | null;
   referrals: { total: number; qualified: number; pending: number; pointsEarned: number };
   entries: Array<{ id: string; entryType: string; pointsDelta: number; description: string; createdAt: string }>;
+  tiers: Array<{ name: string; minLifetimePoints: number; benefits: string[] }>;
+  earningActivities: Array<{ activity: string; pointsLabel: string; iconKey: string }>;
+  offers: Array<{
+    id: string;
+    title: string;
+    description: string;
+    emoji: string;
+    audience: "everyone" | "birthday" | "tier";
+    validUntil: string | null;
+    actionPath: string | null;
+  }>;
   policy: {
     pointsPer1000Ugx: number;
     guestReferralMinimumUgx: number;
     referrerBonusPoints: number;
+    staffReferrerBonusPoints: number;
     inviteeBonusPoints: number;
+    staffInviteeBonusPoints: number;
     taskApprovalPoints: number;
     monthlyTaskPointsCap: number;
     ugxValuePerPoint: number;

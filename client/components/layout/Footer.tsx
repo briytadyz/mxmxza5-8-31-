@@ -24,7 +24,7 @@ export function CompactFooter({ audience }: { audience: "guest" | "staff" }) {
   const { tenant } = useHotelTenant();
   const isGuest = audience === "guest";
   const links = [
-    { label: "Settings", to: "/profile", icon: Settings },
+    { label: "Settings", to: "/profile?tab=preferences", icon: Settings },
     { label: "Help Center", to: "/concierge", icon: CircleHelp },
     { label: "Feedback", to: "/reviews", icon: MessageSquare },
   ];
@@ -41,7 +41,7 @@ export function CompactFooter({ audience }: { audience: "guest" | "staff" }) {
           ))}
         </nav>
         <div className="flex flex-col items-center gap-2 border-t border-white/15 pt-3 text-center text-xs text-gray-300 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} {tenant?.name || (isGuest ? "IvyTowers" : "Service Platform")}. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {tenant?.name || "Hotel"}. All rights reserved.</span>
           <nav aria-label="Legal links" className="flex justify-center gap-4">
             <Link to="/privacy" className="hover:text-white">Privacy</Link>
             <Link to="/terms" className="hover:text-white">Terms</Link>
@@ -63,9 +63,9 @@ const Footer = () => {
           {/* Brand Section */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center space-x-2">
-              <Crown className="h-8 w-8 text-sheraton-gold" />
+              {tenant?.logoUrl ? <img src={tenant.logoUrl} alt="" className="h-8 w-8 rounded object-contain" /> : <Crown className="h-8 w-8 text-sheraton-gold" />}
               <div className="flex flex-col">
-                <span className="text-xl font-bold">Sheraton</span>
+                <span className="text-xl font-bold">{tenant?.name || "Hotel"}</span>
                 <span className="text-xs text-sheraton-gold font-medium tracking-wide">
                   SPECIAL
                 </span>
@@ -194,15 +194,15 @@ const Footer = () => {
             <div className="space-y-3">
               <div className="flex items-center space-x-2 text-sm text-gray-300">
                 <Phone className="h-4 w-4 text-sheraton-gold" />
-                <span>+1 (555) SPECIAL</span>
+                <span>{tenant?.contactPhone || "Coming soon"}</span>
               </div>
               <div className="flex items-center space-x-2 text-sm text-gray-300">
                 <Mail className="h-4 w-4 text-sheraton-gold" />
-                <span>special@sheraton.com</span>
+                <span>{tenant?.contactEmail || "Coming soon"}</span>
               </div>
               <div className="flex items-center space-x-2 text-sm text-gray-300">
                 <MapPin className="h-4 w-4 text-sheraton-gold" />
-                <span>Luxury District, Premium City</span>
+                <span>{tenant?.contactAddress || "Coming soon"}</span>
               </div>
             </div>
 
@@ -226,10 +226,12 @@ const Footer = () => {
         <div className="border-t border-white/10 mt-12 pt-8">
           <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
             <div className="flex items-center space-x-6 text-sm text-gray-300">
-              <div className="flex items-center space-x-2">
-                <Award className="h-4 w-4 text-sheraton-gold" />
-                <span>5-Star Luxury</span>
-              </div>
+              {tenant?.hotelClassification && (
+                <div className="flex items-center space-x-2">
+                  <Award className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.hotelClassification}-Star Luxury</span>
+                </div>
+              )}
               <div className="flex items-center space-x-2">
                 <Shield className="h-4 w-4 text-sheraton-gold" />
                 <span>Secure & Private</span>
@@ -254,7 +256,7 @@ const Footer = () => {
                 Terms of Service
               </Link>
               <span>
-                © {currentYear} {tenant?.name || "IvyTowers"}. All rights reserved.
+                © {currentYear} {tenant?.name || "Hotel"}. All rights reserved.
               </span>
             </div>
           </div>

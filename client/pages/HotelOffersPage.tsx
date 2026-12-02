@@ -284,7 +284,7 @@ const HotelOffersPage = () => {
         <header className="mb-8 text-center">
           <div className="mb-4 flex items-center justify-center gap-3"><Crown className="h-10 w-10 text-sheraton-gold" /><h1 className="text-4xl font-bold text-sheraton-navy">Special Offers</h1></div>
           <p className="mx-auto max-w-2xl text-lg text-gray-600">Current offers and experiences available at {hotelName}.</p>
-          {canManageOffers && <div className="mt-4 flex flex-wrap justify-center gap-2"><Link to="/offers/manage"><Button variant="outline">Manage hotel offers</Button></Link><Link to="/spa/manage"><Button variant="outline">Manage spa services</Button></Link></div>}
+          {canManageOffers && <div className="mt-4 flex flex-wrap justify-center gap-2"><Link to="/offers/manage"><Button variant="outline">Manage hotel offers</Button></Link><Link to="/spa/manage"><Button variant="outline">Manage spa services</Button></Link><Link to="/hotel-details/manage"><Button variant="outline">Edit hotel contact details</Button></Link></div>}
         </header>
 
         <Card className="mb-8 border-sheraton-gold bg-gradient-to-r from-sheraton-gold/20 to-sheraton-navy/20">

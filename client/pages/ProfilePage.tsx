@@ -1,7 +1,14 @@
-import { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef, type ChangeEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { CompactFooter } from "../components/layout/Footer";
+import { useToast } from "../hooks/use-toast";
+import { shareReferralInvitation } from "../lib/referralShare";
 import { Button } from "../components/ui/button";
+import { cn } from "../lib/utils";
 import { supabase } from "../lib/supabase";
+import { useFileUpload } from "../hooks/useFileUpload";
+import { toast } from "../hooks/use-toast";
+import { fetchCurrentHotelRewards, type HotelRewardsSummary } from "../lib/rewardsPointsContext";
 import {
   Card,
   CardContent,
@@ -48,6 +55,7 @@ import {
   TrendingUp,
   Award,
   Share2,
+  Check,
   Copy,
   Receipt,
   History,
@@ -69,14 +77,23 @@ import {
 } from "lucide-react";
 import { format, addDays } from "date-fns";
 
-const ProfilePageDisabled = () => {
+const ProfilePage = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(() => (requestedTab === "preferences" ? "preferences" : "dashboard"));
+  useEffect(() => {
+    if (requestedTab === "preferences") setActiveTab("preferences");
+  }, [requestedTab]);
   const [isEditing, setIsEditing] = useState(false);
   const [showLoyaltyDetails, setShowLoyaltyDetails] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
+  const [rewards, setRewards] = useState<HotelRewardsSummary | null>(null);
   const saveTimeoutsRef = useRef<Record<string, NodeJS.Timeout>>({});
   const userIdRef = useRef<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useFileUpload();
 
   // User data from database
   const [userData, setUserData] = useState({
@@ -127,6 +144,35 @@ const ProfilePageDisabled = () => {
     }, 500);
   };
 
+  const handleAvatarChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !userIdRef.current) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Choose an image", description: "Profile pictures must be image files.", variant: "destructive" });
+      return;
+    }
+
+    const uploaded = await uploadFile(file, "profile-pictures");
+    if (!uploaded) {
+      toast({ title: "Upload failed", description: "We could not upload your photo. Try again.", variant: "destructive" });
+      return;
+    }
+
+    const { error } = await supabase
+      .from("user_profiles")
+      .update({ profile_picture: uploaded.publicUrl })
+      .eq("user_id", userIdRef.current);
+    if (error) {
+      console.error("Error saving profile picture:", error);
+      toast({ title: "Profile picture could not be saved", description: "Check your connection and try again.", variant: "destructive" });
+      return;
+    }
+
+    setUserData((prev) => ({ ...prev, profilePicture: uploaded.publicUrl }));
+  };
+
   // Fetch user profile data from Supabase
   useEffect(() => {
     const fetchUserProfile = async () => {
@@ -139,6 +185,10 @@ const ProfilePageDisabled = () => {
         }
 
         userIdRef.current = user.id;
+
+        fetchCurrentHotelRewards()
+          .then(setRewards)
+          .catch((error) => console.error("Unable to load hotel rewards:", error));
 
         const { data: profile, error: profileError } = await supabase
           .from("user_profiles")
@@ -179,137 +229,44 @@ const ProfilePageDisabled = () => {
     };
   }, []);
 
+  const tiers = [...(rewards?.tiers ?? [])].sort((a, b) => a.minLifetimePoints - b.minLifetimePoints);
+  const lifetimePoints = rewards?.lifetimePoints ?? 0;
+  const currentTierIndex = tiers.reduce((found, tier, index) => (tier.minLifetimePoints <= lifetimePoints ? index : found), -1);
+  const currentTierData = tiers[currentTierIndex];
+  const nextTierData = tiers[currentTierIndex + 1];
+  const currentTierMin = currentTierData?.minLifetimePoints ?? 0;
+  const tierSpan = nextTierData ? nextTierData.minLifetimePoints - currentTierMin : 0;
   const loyaltyData = {
-    currentPoints: 12500,
-    pointsToNextTier: 2500,
-    currentTier: "Gold Special",
-    nextTier: "Platinum Special",
-    lifetimePoints: 45000,
-    tierProgress: 83,
-    membershipLevel: 3,
-    benefits: [
-      "Priority booking access",
-      "25% off dining",
-      "Free room upgrades (subject to availability)",
-      "Late checkout until 2 PM",
-      "Complimentary spa access",
-      "Personal concierge service",
-    ],
-    nextTierBenefits: [
-      "All Gold benefits",
-      "50% off dining",
-      "Guaranteed room upgrades",
-      "Late checkout until 4 PM",
-      "Free airport transfers",
-      "Annual free night stay",
-    ],
+    currentPoints: rewards?.availablePoints ?? 0,
+    pointsToNextTier: nextTierData ? nextTierData.minLifetimePoints - lifetimePoints : 0,
+    currentTier: currentTierData?.name ?? "Hotel Rewards",
+    nextTier: nextTierData?.name ?? null,
+    lifetimePoints,
+    tierProgress: nextTierData && tierSpan > 0 ? Math.min(100, Math.floor(((lifetimePoints - currentTierMin) / tierSpan) * 100)) : 100,
+    benefits: currentTierData?.benefits ?? [],
+    nextTierBenefits: nextTierData?.benefits ?? [],
   };
+  const cashValue = Math.round(loyaltyData.currentPoints * (rewards?.policy.ugxValuePerPoint ?? 0));
+  const formatCompact = (value: number) => new Intl.NumberFormat("en", { notation: "compact" }).format(value);
 
-  const recentTransactions = [
-    {
-      id: "1",
-      type: "earning",
-      description: "Room booking - Presidential Suite",
-      amount: "+850 pts",
-      date: "2024-01-15",
-      status: "completed",
-    },
-    {
-      id: "2",
-      type: "earning",
-      description: "Dining - Truffle Pasta & Wine",
-      amount: "+125 pts",
-      date: "2024-01-14",
-      status: "completed",
-    },
-    {
-      id: "3",
-      type: "redemption",
-      description: "Redeemed for Spa Treatment",
-      amount: "-500 pts",
-      date: "2024-01-10",
-      status: "completed",
-    },
-    {
-      id: "4",
-      type: "earning",
-      description: "Review & Photo Testimonial",
-      amount: "+200 pts",
-      date: "2024-01-08",
-      status: "completed",
-    },
-    {
-      id: "5",
-      type: "earning",
-      description: "Friend Referral - Sarah M.",
-      amount: "+1000 pts",
-      date: "2024-01-05",
-      status: "completed",
-    },
-  ];
+  const recentTransactions = (rewards?.entries ?? []).map((entry) => ({
+    id: entry.id,
+    type: entry.pointsDelta >= 0 ? "earning" : "redemption",
+    description: entry.description,
+    amount: `${entry.pointsDelta > 0 ? "+" : ""}${entry.pointsDelta.toLocaleString()} pts`,
+    date: entry.createdAt.split("T")[0],
+    status: "completed",
+  }));
 
-  const upcomingOffers = [
-    {
-      id: "1",
-      title: "Birthday Celebration Special",
-      description: "Free birthday cake + 30% off dinner for two",
-      validUntil: "2024-03-15",
-      type: "birthday",
-      emoji: "🎂",
-    },
-    {
-      id: "2",
-      title: "Gold Member Exclusive",
-      description: "Complimentary spa day with any 2-night stay",
-      validUntil: "2024-02-29",
-      type: "tier",
-      emoji: "💆",
-    },
-    {
-      id: "3",
-      title: "Friend Referral Bonus",
-      description: "Earn 1000 points for each successful referral",
-      validUntil: "Ongoing",
-      type: "referral",
-      emoji: "👥",
-    },
-  ];
+  const earningActivityIcons = { Hotel, Utensils, Sparkles, Calendar, Star, Users };
+  const pointEarningActivities = (rewards?.earningActivities ?? []).map((activity) => ({
+    activity: activity.activity,
+    points: activity.pointsLabel,
+    icon: earningActivityIcons[activity.iconKey as keyof typeof earningActivityIcons] ?? Star,
+  }));
 
-  const pointEarningActivities = [
-    {
-      activity: "Room Booking",
-      points: "10 points per $1 spent",
-      icon: Hotel,
-    },
-    {
-      activity: "Dining",
-      points: "5 points per $1 spent",
-      icon: Utensils,
-    },
-    {
-      activity: "Spa Services",
-      points: "8 points per $1 spent",
-      icon: Sparkles,
-    },
-    {
-      activity: "Events & Activities",
-      points: "6 points per $1 spent",
-      icon: Calendar,
-    },
-    {
-      activity: "Reviews with Photos",
-      points: "200 bonus points",
-      icon: Star,
-    },
-    {
-      activity: "Friend Referrals",
-      points: "1000 bonus points",
-      icon: Users,
-    },
-  ];
-
-  const getBirthdayCountdown = () => {
-    if (!userData.birthday) return 0;
+  const getBirthdayCountdown = (): number | null => {
+    if (!userData.birthday) return null;
 
     const today = new Date();
     const currentYear = today.getFullYear();
@@ -328,16 +285,52 @@ const ProfilePageDisabled = () => {
 
   const birthdayCountdown = getBirthdayCountdown();
 
+  const birthdayTeaser = (rewards?.offers ?? []).find(
+    (offer) => offer.audience === "birthday",
+  );
+
+  const upcomingOffers = (rewards?.offers ?? []).filter(
+    (offer) =>
+      offer.audience !== "birthday" ||
+      (birthdayCountdown !== null && birthdayCountdown <= 30),
+  );
+
   const handleSaveProfile = () => {
     setIsEditing(false);
   };
 
   const generateReferralCode = () => {
-    return "ALEX-SPECIAL-2024";
+    return rewards?.referralCode ?? "";
   };
 
-  const copyReferralCode = () => {
-    navigator.clipboard.writeText(generateReferralCode());
+  const [isReferralCodeCopied, setIsReferralCodeCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isReferralCodeCopied) return;
+    const timeout = window.setTimeout(() => setIsReferralCodeCopied(false), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [isReferralCodeCopied]);
+
+  const copyReferralCode = async () => {
+    const code = generateReferralCode();
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setIsReferralCodeCopied(true);
+    } catch {
+      toast({ title: "Referral code could not be copied", variant: "destructive" });
+    }
+  };
+
+  const shareReferral = async () => {
+    const code = generateReferralCode();
+    if (!code) return;
+    try {
+      const result = await shareReferralInvitation(code);
+      if (result === "copied") toast({ title: "Referral link copied" });
+    } catch {
+      toast({ title: "Referral link could not be shared", variant: "destructive" });
+    }
   };
 
   return (
@@ -425,9 +418,19 @@ const ProfilePageDisabled = () => {
                         {userData.lastName[0]}
                       </AvatarFallback>
                     </Avatar>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleAvatarChange}
+                    />
                     <Button
                       size="sm"
                       className="absolute -bottom-2 -right-2 rounded-full w-8 h-8 p-0 sheraton-gradient"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={isUploading}
+                      aria-label="Change profile picture"
                     >
                       <Camera className="h-4 w-4" />
                     </Button>
@@ -451,7 +454,7 @@ const ProfilePageDisabled = () => {
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span>Progress to {loyaltyData.nextTier}</span>
+                      <span>{loyaltyData.nextTier ? `Progress to ${loyaltyData.nextTier}` : "Highest tier reached"}</span>
                       <span>{loyaltyData.tierProgress}%</span>
                     </div>
                     <Progress
@@ -459,7 +462,7 @@ const ProfilePageDisabled = () => {
                       className="h-2"
                     />
                     <div className="text-xs text-muted-foreground text-center">
-                      {loyaltyData.pointsToNextTier} points to next tier
+                      {loyaltyData.nextTier ? `${loyaltyData.pointsToNextTier.toLocaleString()} points to next tier` : ""}
                     </div>
                   </div>
 
@@ -493,8 +496,37 @@ const ProfilePageDisabled = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  {/* Birthday Countdown */}
-                  {birthdayCountdown <= 30 && (
+                  {birthdayCountdown === null && (
+                    <div className="p-4 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg border border-pink-200">
+                      <div className="flex items-center gap-3 mb-2">
+                        <Cake className="h-5 w-5 text-pink-500" />
+                        <h3 className="font-semibold text-pink-700">
+                          Add your birthday
+                        </h3>
+                      </div>
+                      <p className="text-sm text-pink-600 mb-3">
+                        {birthdayTeaser ? (
+                          <>
+                            Unlock your birthday treat:{" "}
+                            <span className="font-medium">
+                              {birthdayTeaser.emoji} {birthdayTeaser.description}
+                            </span>
+                            . Add your birthday to unlock it.
+                          </>
+                        ) : (
+                          "Add your birthday to unlock a special birthday offer."
+                        )}
+                      </p>
+                      <Button
+                        size="sm"
+                        className="bg-pink-500 hover:bg-pink-600 text-white"
+                        onClick={() => setActiveTab("profile")}
+                      >
+                        Add Birthday
+                      </Button>
+                    </div>
+                  )}
+                  {birthdayCountdown !== null && birthdayCountdown <= 30 && (
                     <div className="p-4 bg-gradient-to-r from-pink-50 to-purple-50 rounded-lg border border-pink-200">
                       <div className="flex items-center gap-3 mb-2">
                         <Cake className="h-5 w-5 text-pink-500" />
@@ -568,6 +600,11 @@ const ProfilePageDisabled = () => {
                     <h3 className="font-semibold text-sheraton-navy">
                       Exclusive Offers For You
                     </h3>
+                    {upcomingOffers.length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        Exclusive offers for you will appear here
+                      </p>
+                    )}
                     {upcomingOffers.slice(0, 2).map((offer) => (
                       <div
                         key={offer.id}
@@ -584,12 +621,16 @@ const ProfilePageDisabled = () => {
                             </p>
                           </div>
                         </div>
-                        <Button
-                          size="sm"
-                          className="sheraton-gradient text-white"
-                        >
-                          Claim
-                        </Button>
+                        {offer.actionPath && (
+                          <Link to={offer.actionPath}>
+                            <Button
+                              size="sm"
+                              className="sheraton-gradient text-white"
+                            >
+                              Claim
+                            </Button>
+                          </Link>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -675,15 +716,15 @@ const ProfilePageDisabled = () => {
 
                   <div className="grid grid-cols-3 gap-4 text-center">
                     <div>
-                      <div className="text-lg font-semibold">$125</div>
+                      <div className="text-lg font-semibold">UGX {cashValue.toLocaleString()}</div>
                       <div className="text-xs text-white/70">Cash Value</div>
                     </div>
                     <div>
-                      <div className="text-lg font-semibold">45K</div>
+                      <div className="text-lg font-semibold">{formatCompact(loyaltyData.lifetimePoints)}</div>
                       <div className="text-xs text-white/70">Lifetime</div>
                     </div>
                     <div>
-                      <div className="text-lg font-semibold">2.5K</div>
+                      <div className="text-lg font-semibold">{loyaltyData.nextTier ? formatCompact(loyaltyData.pointsToNextTier) : "—"}</div>
                       <div className="text-xs text-white/70">To Next Tier</div>
                     </div>
                   </div>
@@ -695,7 +736,7 @@ const ProfilePageDisabled = () => {
                     </Button>
                     <Button
                       variant="outline"
-                      className="border-white text-white hover:bg-white/10"
+                      className="border-white bg-white/10 text-white hover:bg-white/20"
                     >
                       <Gift className="h-4 w-4 mr-2" />
                       Redeem
@@ -1051,19 +1092,36 @@ const ProfilePageDisabled = () => {
               <CardContent className="space-y-6">
                 <div className="text-center p-6 bg-sheraton-gold/10 rounded-lg">
                   <Gift className="h-12 w-12 mx-auto mb-4 text-sheraton-gold" />
-                  <h3 className="text-xl font-bold mb-2">Earn 1,000 Points</h3>
+                  <h3 className="text-xl font-bold mb-2">Earn {rewards?.policy.referrerBonusPoints ?? 250} Points</h3>
                   <p className="text-muted-foreground mb-4">
                     For each friend who joins and makes their first booking
                   </p>
-                  <div className="flex items-center justify-center gap-2 p-3 bg-white rounded-lg border">
+                  <div className="flex items-center justify-center gap-2 p-3 bg-card text-card-foreground rounded-lg border dark:border-0 dark:bg-slate-700">
                     <code className="font-mono text-lg">
                       {generateReferralCode()}
                     </code>
-                    <Button size="sm" onClick={copyReferralCode}>
-                      <Copy className="h-4 w-4" />
+                    <Button
+                      size="sm"
+                      variant={isReferralCodeCopied ? "secondary" : "default"}
+                      onClick={copyReferralCode}
+                      disabled={!rewards?.referralCode}
+                      aria-label={isReferralCodeCopied ? "Referral code copied" : "Copy referral code"}
+                      className={cn(
+                        "!bg-green-600 !text-white hover:!bg-green-500",
+                        isReferralCodeCopied && "dark:!bg-white dark:!text-green-700 dark:hover:!bg-white"
+                      )}
+                    >
+                      {isReferralCodeCopied ? (
+                        <>
+                          <Check className="h-4 w-4 mr-1" />
+                          Copied
+                        </>
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
                     </Button>
                   </div>
-                  <Button className="mt-4 sheraton-gradient text-white">
+                  <Button className="mt-4 sheraton-gradient text-white" onClick={shareReferral} disabled={!rewards?.referralCode}>
                     <Share2 className="h-4 w-4 mr-2" />
                     Share Invitation
                   </Button>
@@ -1072,7 +1130,7 @@ const ProfilePageDisabled = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      5
+                      {rewards?.referrals.total ?? 0}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Friends Referred
@@ -1080,7 +1138,7 @@ const ProfilePageDisabled = () => {
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      3
+                      {rewards?.referrals.qualified ?? 0}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Successful Bookings
@@ -1088,7 +1146,7 @@ const ProfilePageDisabled = () => {
                   </div>
                   <div className="text-center p-4 border rounded-lg">
                     <div className="text-2xl font-bold text-sheraton-gold">
-                      3,000
+                      {(rewards?.referrals.pointsEarned ?? 0).toLocaleString()}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Points Earned
@@ -1100,8 +1158,9 @@ const ProfilePageDisabled = () => {
           </TabsContent>
         </Tabs>
       </div>
+      <CompactFooter audience="guest" />
     </div>
   );
 };
 
-export default ProfilePageDisabled;
+export default ProfilePage;

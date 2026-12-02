@@ -53,7 +53,14 @@ const resolveRequestHotelTenant = async (request) => {
     name: tenant.name,
     logoUrl: tenant.logo_url,
     primaryColor: tenant.primary_color,
-    accentColor: tenant.accent_color
+    accentColor: tenant.accent_color,
+    contactPhone: tenant.contact_phone,
+    contactEmail: tenant.contact_email,
+    contactAddress: tenant.contact_address,
+    staffContactPhone: tenant.staff_contact_phone,
+    staffContactEmail: tenant.staff_contact_email,
+    staffContactAddress: tenant.staff_contact_address,
+    hotelClassification: tenant.hotel_classification
   };
 };
 const setPrivateTenantResponse = (response) => response.setHeader("Cache-Control", "private, no-store");
@@ -360,11 +367,56 @@ const getHotelTenant = async (request, response) => {
     response.status(404).json({ error: error instanceof Error ? error.message : "This hotel domain is not configured" });
   }
 };
+const contactPhonePattern = /^\+?[0-9][0-9 ()\-.]{5,39}$/;
+const contactEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const optionalContactText = (value, maximumLength, pattern) => {
+  if (value === null || value === void 0) return null;
+  if (typeof value !== "string") throw hotelOfferError("Contact details are invalid", 400);
+  const text = value.trim();
+  if (!text) return null;
+  if (text.length > maximumLength || pattern && !pattern.test(text)) throw hotelOfferError("Contact details are invalid", 400);
+  return text;
+};
+const saveHotelContactDetails = async (request, response) => {
+  try {
+    const tenant = await requireHotelManager$1(request);
+    const body = request.body;
+    const contact = {
+      contact_phone: optionalContactText(body.phone, 40, contactPhonePattern),
+      contact_email: optionalContactText(body.email, 320, contactEmailPattern),
+      contact_address: optionalContactText(body.address, 300),
+      staff_contact_phone: optionalContactText(body.staffPhone, 40, contactPhonePattern),
+      staff_contact_email: optionalContactText(body.staffEmail, 320, contactEmailPattern),
+      staff_contact_address: optionalContactText(body.staffAddress, 300)
+    };
+    const { supabaseUrl } = configuration$3();
+    const updateResponse = await fetch(
+      `${supabaseUrl}/rest/v1/hotel_tenant_settings?organization_id=eq.${encodeURIComponent(tenant.organizationId)}&select=organization_id`,
+      {
+        method: "PATCH",
+        headers: { ...serviceHeaders$3(true), Prefer: "return=representation" },
+        body: JSON.stringify({ ...contact, updated_at: (/* @__PURE__ */ new Date()).toISOString() }),
+        signal: AbortSignal.timeout(1e4)
+      }
+    );
+    const rows = await updateResponse.json().catch(() => null);
+    if (!updateResponse.ok || !rows?.length) throw hotelOfferError("Hotel details could not be saved", 503);
+    setPrivateTenantResponse(response);
+    response.json({ ok: true });
+  } catch (error) {
+    const status = error.status ?? (error instanceof Error && error.message.includes("Authentication") ? 401 : 400);
+    response.status(status).json({ error: error instanceof Error ? error.message : "Hotel details could not be saved" });
+  }
+};
 const getHotelRewards = async (request, response) => {
   setPrivateTenantResponse(response);
   try {
     const tenant = await resolveRequestHotelTenant(request);
     const userId = await getAuthenticatedUserId$2(request.headers.authorization);
+    await callTenantRpc("ensure_hotel_loyalty_referral_code", {
+      target_organization_id: tenant.organizationId,
+      target_user_id: userId
+    });
     const rewards = await callTenantRpc("get_hotel_loyalty_program_for_tenant", {
       target_organization_id: tenant.organizationId,
       target_user_id: userId
@@ -2670,6 +2722,7 @@ function createServer() {
   app2.post("/api/platform/hotels/verify-domain", verifyPlatformHotelDomain);
   app2.post("/api/platform/hotels/activate", activatePlatformHotel);
   app2.get("/api/hotel-tenant", getHotelTenant);
+  app2.post("/api/hotel-details/manage", saveHotelContactDetails);
   app2.get("/api/hotel-rewards", getHotelRewards);
   app2.post("/api/hotel-rewards/enrollment", updateHotelRewardsEnrollment);
   app2.post("/api/hotel-complaints", submitHotelComplaint);

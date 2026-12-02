@@ -29,6 +29,43 @@ const linkUnlinkedWorkerToHotel = async (client: SupabaseClient<any>, session: S
   })
 }
 
+const isBlank = (value: unknown) => typeof value !== 'string' || value.trim() === ''
+const metaString = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null)
+
+const fillProfileFromGoogle = async (client: SupabaseClient<any>, session: Session) => {
+  const { user } = session
+  const isGoogle = user.app_metadata?.provider === 'google' || user.identities?.some((i) => i.provider === 'google')
+  if (!isGoogle) return
+
+  const meta = user.user_metadata ?? {}
+  const fullName = metaString(meta.full_name)
+  const [fullFirst, ...fullRest] = fullName?.split(/\s+/) ?? []
+  const candidates = {
+    first_name: metaString(meta.given_name) ?? fullFirst ?? null,
+    last_name: metaString(meta.family_name) ?? (fullRest.length ? fullRest.join(' ') : null),
+    profile_picture: metaString(meta.avatar_url) ?? metaString(meta.picture),
+  }
+
+  const { data: profile, error } = await client
+    .from('user_profiles')
+    .select('first_name, last_name, profile_picture')
+    .eq('user_id', user.id)
+    .maybeSingle()
+  if (error) {
+    console.error('Unable to load profile for Google backfill:', error)
+    return
+  }
+  if (!profile) return
+
+  const updates: Record<string, string> = {}
+  for (const [field, value] of Object.entries(candidates)) {
+    if (value && isBlank(profile[field])) updates[field] = value
+  }
+  if (Object.keys(updates).length === 0) return
+  const { error: updateError } = await client.from('user_profiles').update(updates).eq('user_id', user.id)
+  if (updateError) console.error('Unable to backfill profile from Google metadata:', updateError)
+}
+
 type SupabaseGlobal = typeof globalThis & { __mizuriSupabaseState?: SupabaseAppState }
 const supabaseGlobal = globalThis as SupabaseGlobal
 const appState = supabaseGlobal.__mizuriSupabaseState ??= (() => {
@@ -38,10 +75,13 @@ const appState = supabaseGlobal.__mizuriSupabaseState ??= (() => {
     snapshot: { session: null, initialized: false },
     listeners: new Set(),
   }
-  client.auth.onAuthStateChange((_event, session) => {
+  client.auth.onAuthStateChange((event, session) => {
     state.snapshot = { session, initialized: true }
     state.listeners.forEach((listener) => listener())
-    if (session) void linkUnlinkedWorkerToHotel(client, session)
+    if (session) {
+      void linkUnlinkedWorkerToHotel(client, session)
+      if (event === 'SIGNED_IN') void fillProfileFromGoogle(client, session)
+    }
   })
   return state
 })()

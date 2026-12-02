@@ -27,6 +27,10 @@ describe("getHotelRewards", () => {
         primary_color: null,
         accent_color: null,
       }]), { status: 200 });
+      if (url.endsWith("/rpc/ensure_hotel_loyalty_referral_code")) {
+        expect(JSON.parse(String(init?.body))).toEqual({ target_organization_id: organizationId, target_user_id: userId });
+        return new Response(null, { status: 200 });
+      }
       if (url.endsWith("/rpc/get_hotel_loyalty_program_for_tenant")) {
         expect(JSON.parse(String(init?.body))).toEqual({ target_organization_id: organizationId, target_user_id: userId });
         return new Response(JSON.stringify({ organizationId, availablePoints: 20 }), { status: 200 });
@@ -264,9 +268,10 @@ describe("resolveRequestHotelTenant", () => {
       logoUrl: null,
       primaryColor: "#123456",
       accentColor: "#abcdef",
+      hotelClassification: null,
     });
     expect(fetch).toHaveBeenCalledWith(
-      `https://example.supabase.co/rest/v1/hotel_tenant_settings?organization_id=eq.${organizationId}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color&limit=1`,
+      `https://example.supabase.co/rest/v1/hotel_tenant_settings?organization_id=eq.${organizationId}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color,contact_phone,contact_email,contact_address,staff_contact_phone,staff_contact_email,staff_contact_address,books_organizations(hotel_classification)&limit=1`,
       expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer service-role-key" }) }),
     );
   });
