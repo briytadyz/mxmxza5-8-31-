@@ -3,8 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hotel Special - Luxury Hotel Experience</title>
-    <script type="module" crossorigin src="/assets/index-B40EVeen.js"></script>
+    <title>Luxury Hotel - Special Guest Experience</title>
+    <script>
+      try {
+        var cachedTitle = localStorage.getItem("hotel-tenant-title:" + location.hostname);
+        if (cachedTitle) document.title = cachedTitle;
+      } catch (error) {}
+    </script>
+    <script type="module" crossorigin src="/assets/index-A92Ffm12.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CPRAts5c.css">
   </head>
 
