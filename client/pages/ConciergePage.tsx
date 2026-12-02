@@ -775,7 +775,7 @@ const ConciergePage: React.FC = () => {
               <Phone className="h-5 w-5 text-sheraton-navy" />
               <div>
                 <p className="font-medium text-sheraton-navy">Call Direct</p>
-                <p className="text-sm text-gray-600">{tenant?.contactPhone || "+1 (555) SPECIAL"}</p>
+                {tenant?.contactPhone && <p className="text-sm text-gray-600">{tenant.contactPhone}</p>}
               </div>
             </div>
             <div className="flex items-center justify-center space-x-2">
@@ -797,9 +797,12 @@ const ConciergePage: React.FC = () => {
             <div className="rounded-md bg-white/70 p-4 text-left">
               <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
               <div className="space-y-2 text-sm text-gray-700">
-                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant?.contactPhone || "+1 (555) SPECIAL"}</p>
-                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant?.contactEmail || "special@hotel.example"}</p>
+                {tenant?.contactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.contactPhone}</p>}
+                {tenant?.contactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.contactEmail}</p>}
                 {tenant?.contactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.contactAddress}</p>}
+                {!tenant?.contactPhone && !tenant?.contactEmail && !tenant?.contactAddress && (
+                  <p className="text-gray-500">Contact details have not been added yet.</p>
+                )}
               </div>
             </div>
             {(staffPhone || staffEmail || staffAddress) && (

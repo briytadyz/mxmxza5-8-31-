@@ -192,19 +192,26 @@ const Footer = () => {
               Stay Connected
             </h3>
             <div className="space-y-3">
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Phone className="h-4 w-4 text-sheraton-gold" />
-                <span>{tenant?.contactPhone || "+1 (555) SPECIAL"}</span>
-              </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Mail className="h-4 w-4 text-sheraton-gold" />
-                <span>{tenant?.contactEmail || "special@hotel.example"}</span>
-              </div>
+              {tenant?.contactPhone && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Phone className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactPhone}</span>
+                </div>
+              )}
+              {tenant?.contactEmail && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Mail className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactEmail}</span>
+                </div>
+              )}
               {tenant?.contactAddress && (
                 <div className="flex items-center space-x-2 text-sm text-gray-300">
                   <MapPin className="h-4 w-4 text-sheraton-gold" />
                   <span>{tenant.contactAddress}</span>
                 </div>
+              )}
+              {!tenant?.contactPhone && !tenant?.contactEmail && !tenant?.contactAddress && (
+                <p className="text-sm text-gray-400">Contact details have not been added yet.</p>
               )}
             </div>
 

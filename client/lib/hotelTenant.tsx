@@ -51,6 +51,7 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!state.tenant) return;
+    document.title = `${state.tenant.name || "Hotel"} Special - Luxury Hotel Experience`;
     const primaryColor = state.tenant.primaryColor ? hexToHsl(state.tenant.primaryColor) : null;
     const accentColor = state.tenant.accentColor ? hexToHsl(state.tenant.accentColor) : null;
     if (primaryColor) {
