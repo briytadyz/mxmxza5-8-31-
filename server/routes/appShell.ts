@@ -32,7 +32,7 @@ const tenantDocumentTitle = async (request: Request) => {
 
   try {
     const tenant = await resolveRequestHotelTenant(request);
-    const title = `${tenant.name} Special - Special Guest Experience`;
+    const title = `${tenant.name} Special Guest Experience`;
     titleByHostname.set(hostname, { title, expiresAt: Date.now() + titleCacheMs });
     return title;
   } catch {

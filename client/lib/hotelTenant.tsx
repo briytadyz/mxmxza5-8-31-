@@ -54,7 +54,7 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (state.loading) return;
     const tenantName = state.tenant?.name;
-    document.title = tenantName ? `${tenantName} Special - Special Guest Experience` : defaultDocumentTitle;
+    document.title = tenantName ? `${tenantName} Special Guest Experience` : defaultDocumentTitle;
   }, [state.loading, state.tenant]);
 
   useEffect(() => {
