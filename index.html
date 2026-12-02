@@ -6,10 +6,19 @@
     <title>Luxury Hotel - Special Guest Experience</title>
     <script>
       (function () {
-        var cacheKey = "hotel-tenant:" + location.hostname;
+        var hostname = location.hostname;
         try {
-          var cachedTenant = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          var cachedTheme = JSON.parse(localStorage.getItem("hotel-theme:" + hostname) || "null");
+          for (var name in cachedTheme) document.documentElement.style.setProperty(name, cachedTheme[name]);
+          var cachedTenant = JSON.parse(localStorage.getItem("hotel-tenant:" + hostname) || "null");
           if (cachedTenant && cachedTenant.name) document.title = cachedTenant.name + " Special Guest Experience";
+        } catch (error) {}
+        try {
+          var mode = localStorage.getItem("theme");
+          var systemDark = matchMedia("(prefers-color-scheme: dark)").matches;
+          if (mode === "dark" || ((!mode || mode === "system") && systemDark)) {
+            document.documentElement.classList.add("dark");
+          }
         } catch (error) {}
         window.hotelTenantRequest = fetch("/api/hotel-tenant", { cache: "no-store" })
           .then(function (response) {

@@ -23,6 +23,7 @@ type HotelTenantState = {
 
 const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
 const tenantCacheKey = (hostname: string) => `hotel-tenant:${hostname}`;
+const tenantThemeCacheKey = (hostname: string) => `hotel-theme:${hostname}`;
 
 type HotelTenantResponse = {
   ok: boolean;
@@ -49,11 +50,29 @@ const readCachedTenant = (): HotelTenant | null => {
   }
 };
 
+const tenantThemeVariables = (tenant: HotelTenant) => {
+  const primary = tenant.primaryColor ? hexToHsl(tenant.primaryColor) : null;
+  const accent = tenant.accentColor ? hexToHsl(tenant.accentColor) : null;
+  const variables: Record<string, string> = {};
+  if (primary) Object.assign(variables, { "--primary": primary, "--ring": primary, "--sheraton-navy": primary, "--sheraton-navy-light": primary });
+  if (accent) Object.assign(variables, { "--sheraton-gold": accent, "--sheraton-gold-light": accent, "--sheraton-gold-dark": accent });
+  return variables;
+};
+
+const applyThemeVariables = (variables: Record<string, string>) => {
+  for (const [name, value] of Object.entries(variables)) document.documentElement.style.setProperty(name, value);
+};
+
 const writeCachedTenant = (tenant: HotelTenant | null) => {
   try {
-    const key = tenantCacheKey(window.location.hostname);
-    if (tenant) localStorage.setItem(key, JSON.stringify(tenant));
-    else localStorage.removeItem(key);
+    const hostname = window.location.hostname;
+    if (!tenant) {
+      localStorage.removeItem(tenantCacheKey(hostname));
+      localStorage.removeItem(tenantThemeCacheKey(hostname));
+      return;
+    }
+    localStorage.setItem(tenantCacheKey(hostname), JSON.stringify(tenant));
+    localStorage.setItem(tenantThemeCacheKey(hostname), JSON.stringify(tenantThemeVariables(tenant)));
   } catch {
     // Storage can be blocked in embedded frames; the live tenant still loads.
   }
@@ -102,20 +121,7 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
   }, [state.loading, state.tenant]);
 
   useLayoutEffect(() => {
-    if (!state.tenant) return;
-    const primaryColor = state.tenant.primaryColor ? hexToHsl(state.tenant.primaryColor) : null;
-    const accentColor = state.tenant.accentColor ? hexToHsl(state.tenant.accentColor) : null;
-    if (primaryColor) {
-      document.documentElement.style.setProperty("--primary", primaryColor);
-      document.documentElement.style.setProperty("--ring", primaryColor);
-      document.documentElement.style.setProperty("--sheraton-navy", primaryColor);
-      document.documentElement.style.setProperty("--sheraton-navy-light", primaryColor);
-    }
-    if (accentColor) {
-      document.documentElement.style.setProperty("--sheraton-gold", accentColor);
-      document.documentElement.style.setProperty("--sheraton-gold-light", accentColor);
-      document.documentElement.style.setProperty("--sheraton-gold-dark", accentColor);
-    }
+    if (state.tenant) applyThemeVariables(tenantThemeVariables(state.tenant));
   }, [state.tenant]);
 
   if (state.loading) return <div className="min-h-screen bg-background" />;
