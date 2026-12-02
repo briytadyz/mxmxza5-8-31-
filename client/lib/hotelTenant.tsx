@@ -24,6 +24,23 @@ type HotelTenantState = {
 const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
 const tenantTitleStorageKey = (hostname: string) => `hotel-tenant-title:${hostname}`;
 
+type HotelTenantResponse = {
+  ok: boolean;
+  payload: HotelTenant | { error?: string } | null;
+};
+
+declare global {
+  interface Window {
+    hotelTenantRequest?: Promise<HotelTenantResponse | null>;
+  }
+}
+
+const requestHotelTenant = async (): Promise<HotelTenantResponse> => {
+  const response = await fetch("/api/hotel-tenant", { cache: "no-store" });
+  const payload = await response.json().catch(() => null) as HotelTenant | { error?: string } | null;
+  return { ok: response.ok, payload };
+};
+
 const HotelTenantContext = createContext<HotelTenantState>({ tenant: null, loading: true, error: null });
 
 export function HotelTenantProvider({ children }: { children: ReactNode }) {
@@ -33,10 +50,10 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
     let active = true;
     const resolveTenant = async () => {
       try {
-        const response = await fetch("/api/hotel-tenant", { cache: "no-store" });
-        const payload = await response.json().catch(() => null) as HotelTenant | { error?: string } | null;
+        const result = await (window.hotelTenantRequest ?? requestHotelTenant());
         if (!active) return;
-        if (!response.ok || !payload || !("organizationId" in payload)) {
+        const payload = result?.payload;
+        if (!result?.ok || !payload || !("organizationId" in payload)) {
           setState({ tenant: null, loading: false, error: payload && "error" in payload ? payload.error || "This hotel domain is not configured." : "This hotel domain is not configured." });
           return;
         }

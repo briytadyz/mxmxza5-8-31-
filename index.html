@@ -5,10 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Luxury Hotel - Special Guest Experience</title>
     <script>
-      try {
-        var cachedTitle = localStorage.getItem("hotel-tenant-title:" + location.hostname);
-        if (cachedTitle) document.title = cachedTitle;
-      } catch (error) {}
+      (function () {
+        var titleKey = "hotel-tenant-title:" + location.hostname;
+        try {
+          var cachedTitle = localStorage.getItem(titleKey);
+          if (cachedTitle) document.title = cachedTitle;
+        } catch (error) {}
+        window.hotelTenantRequest = fetch("/api/hotel-tenant", { cache: "no-store" })
+          .then(function (response) {
+            return response.json().catch(function () { return null; }).then(function (payload) {
+              return { ok: response.ok, payload: payload };
+            });
+          })
+          .then(function (result) {
+            var tenant = result.ok && result.payload && result.payload.organizationId ? result.payload : null;
+            if (tenant && tenant.name) {
+              var title = tenant.name + " Special Guest Experience";
+              document.title = title;
+              try { localStorage.setItem(titleKey, title); } catch (error) {}
+            }
+            return result;
+          })
+          .catch(function () { return null; });
+      })();
     </script>
   </head>
 
