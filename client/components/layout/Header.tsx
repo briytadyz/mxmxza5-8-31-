@@ -453,9 +453,11 @@ const Header = () => {
               <span className="text-xl font-bold text-sheraton-navy">
                 {tenant?.name || "Hotel"}
               </span>
-              <span className="text-xs text-sheraton-gold font-medium tracking-wide">
-                SPECIAL
-              </span>
+              {tenant?.hotelClassification && (
+                <span className="text-xs text-sheraton-gold font-medium tracking-wide">
+                  {tenant.hotelClassification}-Star Hotel
+                </span>
+              )}
             </div>
           </Link>
           <NavigationMenu>
@@ -550,9 +552,11 @@ const Header = () => {
                 <span className="text-lg font-bold text-sheraton-navy">
                   {tenant?.name || "Hotel"}
                 </span>
-                <span className="text-xs text-sheraton-gold font-medium tracking-wide">
-                  SPECIAL
-                </span>
+                {tenant?.hotelClassification && (
+                  <span className="text-xs text-sheraton-gold font-medium tracking-wide">
+                    {tenant.hotelClassification}-Star Hotel
+                  </span>
+                )}
               </div>
             </Link>
             <nav className="flex flex-col space-y-3 mt-6">

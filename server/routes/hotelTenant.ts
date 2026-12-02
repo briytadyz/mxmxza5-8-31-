@@ -10,6 +10,10 @@ export type ResolvedHotelTenant = {
   contactPhone: string | null;
   contactEmail: string | null;
   contactAddress: string | null;
+  staffContactPhone: string | null;
+  staffContactEmail: string | null;
+  staffContactAddress: string | null;
+  hotelClassification: number | null;
 };
 
 type TenantRow = {
@@ -22,6 +26,10 @@ type TenantRow = {
   contact_phone: string | null;
   contact_email: string | null;
   contact_address: string | null;
+  staff_contact_phone: string | null;
+  staff_contact_email: string | null;
+  staff_contact_address: string | null;
+  hotel_classification: number | null;
 };
 
 type MenuItemRow = Record<string, unknown> & {
@@ -86,8 +94,12 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
       contact_phone: string | null;
       contact_email: string | null;
       contact_address: string | null;
+      staff_contact_phone: string | null;
+      staff_contact_email: string | null;
+      staff_contact_address: string | null;
+      books_organizations: { hotel_classification: number | null } | null;
     }>>(
-      `hotel_tenant_settings?organization_id=eq.${encodeURIComponent(previewOrganizationId)}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color,contact_phone,contact_email,contact_address&limit=1`,
+      `hotel_tenant_settings?organization_id=eq.${encodeURIComponent(previewOrganizationId)}&is_active=eq.true&select=organization_id,display_name,logo_url,primary_color,accent_color,contact_phone,contact_email,contact_address,staff_contact_phone,staff_contact_email,staff_contact_address,books_organizations(hotel_classification)&limit=1`,
     );
     const previewTenant = previewTenants[0];
     if (!previewTenant) throw new Error("Builder preview hotel is not active");
@@ -101,6 +113,10 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
       contactPhone: previewTenant.contact_phone,
       contactEmail: previewTenant.contact_email,
       contactAddress: previewTenant.contact_address,
+      staffContactPhone: previewTenant.staff_contact_phone,
+      staffContactEmail: previewTenant.staff_contact_email,
+      staffContactAddress: previewTenant.staff_contact_address,
+      hotelClassification: previewTenant.books_organizations?.hotel_classification ?? null,
     };
   }
 
@@ -126,6 +142,10 @@ export const resolveRequestHotelTenant = async (request: Request): Promise<Resol
     contactPhone: tenant.contact_phone,
     contactEmail: tenant.contact_email,
     contactAddress: tenant.contact_address,
+    staffContactPhone: tenant.staff_contact_phone,
+    staffContactEmail: tenant.staff_contact_email,
+    staffContactAddress: tenant.staff_contact_address,
+    hotelClassification: tenant.hotel_classification,
   };
 };
 
@@ -478,6 +498,9 @@ export const getHotelTenant: RequestHandler = async (request, response) => {
   }
 };
 
+const contactPhonePattern = /^\+?[0-9][0-9 ()\-.]{5,39}$/;
+const contactEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 const optionalContactText = (value: unknown, maximumLength: number, pattern?: RegExp) => {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string") throw hotelOfferError("Contact details are invalid", 400);
@@ -492,9 +515,12 @@ export const saveHotelContactDetails: RequestHandler = async (request, response)
     const tenant = await requireHotelManager(request);
     const body = request.body as Record<string, unknown>;
     const contact = {
-      contact_phone: optionalContactText(body.phone, 40, /^\+?[0-9][0-9 ()\-.]{5,39}$/),
-      contact_email: optionalContactText(body.email, 320, /^[^\s@]+@[^\s@]+\.[^\s@]+$/),
+      contact_phone: optionalContactText(body.phone, 40, contactPhonePattern),
+      contact_email: optionalContactText(body.email, 320, contactEmailPattern),
       contact_address: optionalContactText(body.address, 300),
+      staff_contact_phone: optionalContactText(body.staffPhone, 40, contactPhonePattern),
+      staff_contact_email: optionalContactText(body.staffEmail, 320, contactEmailPattern),
+      staff_contact_address: optionalContactText(body.staffAddress, 300),
     };
     const { supabaseUrl } = configuration();
     const updateResponse = await fetch(

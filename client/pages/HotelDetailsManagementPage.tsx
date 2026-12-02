@@ -7,10 +7,13 @@ import { Input } from "../components/ui/input";
 import { useHotelTenant } from "../lib/hotelTenant";
 import { useSupabaseAuth } from "../lib/supabase";
 
+const emptyContact = { phone: "", email: "", address: "", staffPhone: "", staffEmail: "", staffAddress: "" };
+type ContactField = keyof typeof emptyContact;
+
 const HotelDetailsManagementPage = () => {
   const { tenant, loading: tenantLoading, error: tenantError } = useHotelTenant();
   const { session } = useSupabaseAuth();
-  const [contact, setContact] = useState({ phone: "", email: "", address: "" });
+  const [contact, setContact] = useState(emptyContact);
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -22,6 +25,9 @@ const HotelDetailsManagementPage = () => {
       phone: tenant.contactPhone || "",
       email: tenant.contactEmail || "",
       address: tenant.contactAddress || "",
+      staffPhone: tenant.staffContactPhone || "",
+      staffEmail: tenant.staffContactEmail || "",
+      staffAddress: tenant.staffContactAddress || "",
     });
   }, [tenant]);
 
@@ -57,13 +63,18 @@ const HotelDetailsManagementPage = () => {
     }
   };
 
+  const renderField = (name: ContactField, label: string, placeholder: string, maxLength: number, type = "text") => (
+    <label className="space-y-2 text-sm">{label}<Input type={type} value={contact[name]} onChange={(event) => setContact((current) => ({ ...current, [name]: event.target.value }))} placeholder={placeholder} maxLength={maxLength} /></label>
+  );
+
   if (tenantLoading || authorized === null) {
     return <main className="container min-h-screen px-4 py-12" aria-busy="true"><div className="h-72 animate-pulse rounded-xl bg-muted" /></main>;
   }
 
   return <main className="container mx-auto min-h-screen max-w-3xl px-4 py-8">
     <Link to="/offers" className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" />Back to offers</Link>
-    <header className="mb-7"><h1 className="text-3xl font-bold text-sheraton-navy">Hotel contact details</h1><p className="mt-2 text-sm text-muted-foreground">These appear in the site footer for {tenant?.name || "this hotel"}. Leave a field empty to hide it.</p></header>
+    <header className="mb-7"><h1 className="text-3xl font-bold text-sheraton-navy">Hotel contact details</h1><p className="mt-2 text-sm text-muted-foreground">Guest details appear in the guest footer and staff details in the staff footer for {tenant?.name || "this hotel"}. Leave a field empty to hide it.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Star classification: {tenant?.hotelClassification ? `${tenant.hotelClassification}-star` : "not set"}. It is set in your manager profile.</p></header>
     {tenantError && <p role="alert" className="mb-4 rounded-md border border-destructive/30 p-4 text-sm text-destructive">{tenantError}</p>}
     {error && <p role="alert" className="mb-4 rounded-md border border-destructive/30 p-4 text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="mb-4 rounded-md border border-green-300 bg-green-50 p-4 text-sm text-green-900">{notice}</p>}
@@ -71,9 +82,19 @@ const HotelDetailsManagementPage = () => {
       <CardHeader><CardTitle>Contact information</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={(event) => void save(event)} className="grid gap-4">
-          <label className="space-y-2 text-sm">Phone<Input value={contact.phone} onChange={(event) => setContact((current) => ({ ...current, phone: event.target.value }))} placeholder="+256 000 000000" maxLength={40} /></label>
-          <label className="space-y-2 text-sm">Email<Input type="email" value={contact.email} onChange={(event) => setContact((current) => ({ ...current, email: event.target.value }))} placeholder="reservations@hotel.example" maxLength={320} /></label>
-          <label className="space-y-2 text-sm">Address<Input value={contact.address} onChange={(event) => setContact((current) => ({ ...current, address: event.target.value }))} placeholder="Street, city, country" maxLength={300} /></label>
+          <fieldset className="grid gap-4">
+            <legend className="mb-2 text-sm font-semibold">Guest contact details</legend>
+            {renderField("phone", "Phone", "+256 000 000000", 40)}
+            {renderField("email", "Email", "reservations@hotel.example", 320, "email")}
+            {renderField("address", "Address", "Street, city, country", 300)}
+          </fieldset>
+          <fieldset className="grid gap-4">
+            <legend className="mb-2 text-sm font-semibold">Staff and worker contact details</legend>
+            <p className="-mt-2 text-xs text-muted-foreground">Leave a field empty to show the guest details for it.</p>
+            {renderField("staffPhone", "Phone", "+256 000 000000", 40)}
+            {renderField("staffEmail", "Email", "staff@hotel.example", 320, "email")}
+            {renderField("staffAddress", "Address", "Street, city, country", 300)}
+          </fieldset>
           <div><Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save contact details"}</Button></div>
         </form>
       </CardContent>

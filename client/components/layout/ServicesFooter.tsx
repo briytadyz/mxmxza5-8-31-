@@ -20,6 +20,9 @@ import {
 const ServicesFooter = () => {
   const currentYear = new Date().getFullYear();
   const { tenant } = useHotelTenant();
+  const staffPhone = tenant?.staffContactPhone || tenant?.contactPhone;
+  const staffEmail = tenant?.staffContactEmail || tenant?.contactEmail;
+  const staffAddress = tenant?.staffContactAddress || tenant?.contactAddress;
 
   return (
     <footer className="bg-sheraton-navy text-white">
@@ -157,22 +160,22 @@ const ServicesFooter = () => {
               Get in Touch
             </h3>
             <div className="space-y-3">
-              {tenant?.contactPhone && (
+              {staffPhone && (
                 <div className="flex items-center space-x-2 text-sm text-gray-300">
                   <Phone className="h-4 w-4 text-sheraton-gold" />
-                  <span>{tenant.contactPhone}</span>
+                  <span>{staffPhone}</span>
                 </div>
               )}
-              {tenant?.contactEmail && (
+              {staffEmail && (
                 <div className="flex items-center space-x-2 text-sm text-gray-300">
                   <Mail className="h-4 w-4 text-sheraton-gold" />
-                  <span>{tenant.contactEmail}</span>
+                  <span>{staffEmail}</span>
                 </div>
               )}
-              {tenant?.contactAddress && (
+              {staffAddress && (
                 <div className="flex items-center space-x-2 text-sm text-gray-300">
                   <MapPin className="h-4 w-4 text-sheraton-gold" />
-                  <span>{tenant.contactAddress}</span>
+                  <span>{staffAddress}</span>
                 </div>
               )}
             </div>

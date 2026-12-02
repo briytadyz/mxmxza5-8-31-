@@ -28,8 +28,10 @@ import {
   Copy,
   Bell,
 } from "lucide-react";
+import { useHotelTenant } from "../lib/hotelTenant";
 
 const OffersPage: React.FC = () => {
+  const { tenant } = useHotelTenant();
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [currentTime, setCurrentTime] = useState(new Date());
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
@@ -508,7 +510,7 @@ const OffersPage: React.FC = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Speak with our reservations team for personalized offers
               </p>
-              <p className="font-mono text-sheraton-navy">+1 (555) SPECIAL</p>
+              {tenant?.contactPhone && <p className="font-mono text-sheraton-navy">{tenant.contactPhone}</p>}
             </CardContent>
           </Card>
 
@@ -521,9 +523,7 @@ const OffersPage: React.FC = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Get weekly offers delivered to your inbox
               </p>
-              <p className="font-mono text-sheraton-navy">
-                offers@sheraton-special.com
-              </p>
+              {tenant?.contactEmail && <p className="font-mono text-sheraton-navy">{tenant.contactEmail}</p>}
             </CardContent>
           </Card>
 

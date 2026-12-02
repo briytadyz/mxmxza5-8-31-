@@ -63,12 +63,14 @@ const Footer = () => {
           {/* Brand Section */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center space-x-2">
-              <Crown className="h-8 w-8 text-sheraton-gold" />
+              {tenant?.logoUrl ? <img src={tenant.logoUrl} alt="" className="h-8 w-8 rounded object-contain" /> : <Crown className="h-8 w-8 text-sheraton-gold" />}
               <div className="flex flex-col">
-                <span className="text-xl font-bold">Sheraton</span>
-                <span className="text-xs text-sheraton-gold font-medium tracking-wide">
-                  SPECIAL
-                </span>
+                <span className="text-xl font-bold">{tenant?.name || "Hotel"}</span>
+                {tenant?.hotelClassification && (
+                  <span className="text-xs text-sheraton-gold font-medium tracking-wide">
+                    {tenant.hotelClassification}-Star Hotel
+                  </span>
+                )}
               </div>
             </Link>
             <p className="text-sm text-gray-300 leading-relaxed">
@@ -192,18 +194,24 @@ const Footer = () => {
               Stay Connected
             </h3>
             <div className="space-y-3">
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Phone className="h-4 w-4 text-sheraton-gold" />
-                <span>+1 (555) SPECIAL</span>
-              </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <Mail className="h-4 w-4 text-sheraton-gold" />
-                <span>special@sheraton.com</span>
-              </div>
-              <div className="flex items-center space-x-2 text-sm text-gray-300">
-                <MapPin className="h-4 w-4 text-sheraton-gold" />
-                <span>Luxury District, Premium City</span>
-              </div>
+              {tenant?.contactPhone && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Phone className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactPhone}</span>
+                </div>
+              )}
+              {tenant?.contactEmail && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <Mail className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactEmail}</span>
+                </div>
+              )}
+              {tenant?.contactAddress && (
+                <div className="flex items-center space-x-2 text-sm text-gray-300">
+                  <MapPin className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.contactAddress}</span>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -226,10 +234,12 @@ const Footer = () => {
         <div className="border-t border-white/10 mt-12 pt-8">
           <div className="flex flex-col md:flex-row items-center justify-between space-y-4 md:space-y-0">
             <div className="flex items-center space-x-6 text-sm text-gray-300">
-              <div className="flex items-center space-x-2">
-                <Award className="h-4 w-4 text-sheraton-gold" />
-                <span>5-Star Luxury</span>
-              </div>
+              {tenant?.hotelClassification && (
+                <div className="flex items-center space-x-2">
+                  <Award className="h-4 w-4 text-sheraton-gold" />
+                  <span>{tenant.hotelClassification}-Star Luxury</span>
+                </div>
+              )}
               <div className="flex items-center space-x-2">
                 <Shield className="h-4 w-4 text-sheraton-gold" />
                 <span>Secure & Private</span>

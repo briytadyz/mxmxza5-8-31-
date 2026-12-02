@@ -354,17 +354,19 @@ const HomePage = ({ displayName = "Special Guest" }: HomePageProps) => {
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              <div className="space-y-2">
-                <div className="w-16 h-16 mx-auto rounded-full sheraton-gradient flex items-center justify-center">
-                  <Award className="h-8 w-8 text-white" />
+              {tenant?.hotelClassification && (
+                <div className="space-y-2">
+                  <div className="w-16 h-16 mx-auto rounded-full sheraton-gradient flex items-center justify-center">
+                    <Award className="h-8 w-8 text-white" />
+                  </div>
+                  <h3 className="font-semibold text-sheraton-navy">
+                    {tenant.hotelClassification}-Star Luxury
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Uncompromising quality
+                  </p>
                 </div>
-                <h3 className="font-semibold text-sheraton-navy">
-                  5-Star Luxury
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  Uncompromising quality
-                </p>
-              </div>
+              )}
 
               <div className="space-y-2">
                 <div className="w-16 h-16 mx-auto rounded-full sheraton-gradient flex items-center justify-center">

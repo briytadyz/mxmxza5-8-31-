@@ -27,8 +27,10 @@ import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Badge } from "../components/ui/badge";
 import { Avatar, AvatarImage, AvatarFallback } from "../components/ui/avatar";
+import { useHotelTenant } from "../lib/hotelTenant";
 
 const ConciergePage: React.FC = () => {
+  const { tenant } = useHotelTenant();
   const [activeTab, setActiveTab] = useState("services");
   const [chatMessage, setChatMessage] = useState("");
   const [requestForm, setRequestForm] = useState({
@@ -770,7 +772,7 @@ const ConciergePage: React.FC = () => {
               <Phone className="h-5 w-5 text-sheraton-navy" />
               <div>
                 <p className="font-medium text-sheraton-navy">Call Direct</p>
-                <p className="text-sm text-gray-600">+1 (555) CONCIERGE</p>
+                {tenant?.contactPhone && <p className="text-sm text-gray-600">{tenant.contactPhone}</p>}
               </div>
             </div>
             <div className="flex items-center justify-center space-x-2">
@@ -789,22 +791,26 @@ const ConciergePage: React.FC = () => {
             </div>
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            <div className="rounded-md bg-white/70 p-4 text-left">
-              <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> +1 (555) SPECIAL</p>
-                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> special@sheraton.com</p>
-                <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> Luxury District, Premium City</p>
+            {(tenant?.contactPhone || tenant?.contactEmail || tenant?.contactAddress) && (
+              <div className="rounded-md bg-white/70 p-4 text-left">
+                <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
+                <div className="space-y-2 text-sm text-gray-700">
+                  {tenant?.contactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.contactPhone}</p>}
+                  {tenant?.contactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.contactEmail}</p>}
+                  {tenant?.contactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.contactAddress}</p>}
+                </div>
               </div>
-            </div>
-            <div className="rounded-md bg-white/70 p-4 text-left">
-              <h2 className="mb-3 font-semibold text-sheraton-navy">Operations Support</h2>
-              <div className="space-y-2 text-sm text-gray-700">
-                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> +1 (555) OPERATIONS</p>
-                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> support@serviceplatform.com</p>
-                <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> Operations Center, Management City</p>
+            )}
+            {(tenant?.staffContactPhone || tenant?.staffContactEmail || tenant?.staffContactAddress) && (
+              <div className="rounded-md bg-white/70 p-4 text-left">
+                <h2 className="mb-3 font-semibold text-sheraton-navy">Operations Support</h2>
+                <div className="space-y-2 text-sm text-gray-700">
+                  {tenant?.staffContactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactPhone}</p>}
+                  {tenant?.staffContactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactEmail}</p>}
+                  {tenant?.staffContactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactAddress}</p>}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
 
