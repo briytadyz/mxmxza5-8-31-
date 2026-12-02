@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 export type HotelTenant = {
   organizationId: string;
   domain: string;
@@ -22,7 +22,7 @@ type HotelTenantState = {
 };
 
 const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
-const tenantTitleStorageKey = (hostname: string) => `hotel-tenant-title:${hostname}`;
+const tenantCacheKey = (hostname: string) => `hotel-tenant:${hostname}`;
 
 type HotelTenantResponse = {
   ok: boolean;
@@ -41,10 +41,31 @@ const requestHotelTenant = async (): Promise<HotelTenantResponse> => {
   return { ok: response.ok, payload };
 };
 
+const readCachedTenant = (): HotelTenant | null => {
+  try {
+    return JSON.parse(localStorage.getItem(tenantCacheKey(window.location.hostname)) || "null");
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedTenant = (tenant: HotelTenant | null) => {
+  try {
+    const key = tenantCacheKey(window.location.hostname);
+    if (tenant) localStorage.setItem(key, JSON.stringify(tenant));
+    else localStorage.removeItem(key);
+  } catch {
+    // Storage can be blocked in embedded frames; the live tenant still loads.
+  }
+};
+
 const HotelTenantContext = createContext<HotelTenantState>({ tenant: null, loading: true, error: null });
 
 export function HotelTenantProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<HotelTenantState>({ tenant: null, loading: true, error: null });
+  const [state, setState] = useState<HotelTenantState>(() => {
+    const cachedTenant = readCachedTenant();
+    return { tenant: cachedTenant, loading: !cachedTenant, error: null };
+  });
 
   useEffect(() => {
     let active = true;
@@ -54,12 +75,18 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         const payload = result?.payload;
         if (!result?.ok || !payload || !("organizationId" in payload)) {
+          writeCachedTenant(null);
           setState({ tenant: null, loading: false, error: payload && "error" in payload ? payload.error || "This hotel domain is not configured." : "This hotel domain is not configured." });
           return;
         }
+        writeCachedTenant(payload);
         setState({ tenant: payload, loading: false, error: null });
       } catch {
-        if (active) setState({ tenant: null, loading: false, error: "This hotel domain is not configured." });
+        if (active) {
+          setState((current) => current.tenant
+            ? { ...current, loading: false }
+            : { tenant: null, loading: false, error: "This hotel domain is not configured." });
+        }
       }
     };
 
@@ -71,17 +98,10 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (state.loading) return;
-    const tenantName = state.tenant?.name;
-    document.title = tenantName ? `${tenantName} Special Guest Experience` : defaultDocumentTitle;
-    if (!tenantName) return;
-    try {
-      localStorage.setItem(tenantTitleStorageKey(window.location.hostname), document.title);
-    } catch {
-      // Storage can be blocked in embedded frames; the live title is already set.
-    }
+    document.title = state.tenant?.name ? `${state.tenant.name} Special Guest Experience` : defaultDocumentTitle;
   }, [state.loading, state.tenant]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!state.tenant) return;
     const primaryColor = state.tenant.primaryColor ? hexToHsl(state.tenant.primaryColor) : null;
     const accentColor = state.tenant.accentColor ? hexToHsl(state.tenant.accentColor) : null;
@@ -97,6 +117,8 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
       document.documentElement.style.setProperty("--sheraton-gold-dark", accentColor);
     }
   }, [state.tenant]);
+
+  if (state.loading) return <div className="min-h-screen bg-background" />;
 
   return <HotelTenantContext.Provider value={state}>{children}</HotelTenantContext.Provider>;
 }

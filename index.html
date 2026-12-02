@@ -6,10 +6,10 @@
     <title>Luxury Hotel - Special Guest Experience</title>
     <script>
       (function () {
-        var titleKey = "hotel-tenant-title:" + location.hostname;
+        var cacheKey = "hotel-tenant:" + location.hostname;
         try {
-          var cachedTitle = localStorage.getItem(titleKey);
-          if (cachedTitle) document.title = cachedTitle;
+          var cachedTenant = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          if (cachedTenant && cachedTenant.name) document.title = cachedTenant.name + " Special Guest Experience";
         } catch (error) {}
         window.hotelTenantRequest = fetch("/api/hotel-tenant", { cache: "no-store" })
           .then(function (response) {
@@ -19,11 +19,7 @@
           })
           .then(function (result) {
             var tenant = result.ok && result.payload && result.payload.organizationId ? result.payload : null;
-            if (tenant && tenant.name) {
-              var title = tenant.name + " Special Guest Experience";
-              document.title = title;
-              try { localStorage.setItem(titleKey, title); } catch (error) {}
-            }
+            if (tenant && tenant.name) document.title = tenant.name + " Special Guest Experience";
             return result;
           })
           .catch(function () { return null; });
