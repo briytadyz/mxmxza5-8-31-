@@ -510,7 +510,7 @@ const OffersPage: React.FC = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Speak with our reservations team for personalized offers
               </p>
-              {tenant?.contactPhone && <p className="font-mono text-sheraton-navy">{tenant.contactPhone}</p>}
+              <p className="font-mono text-sheraton-navy">{tenant?.contactPhone || "+1 (555) SPECIAL"}</p>
             </CardContent>
           </Card>
 
@@ -523,7 +523,7 @@ const OffersPage: React.FC = () => {
               <p className="text-sm text-gray-600 mb-3">
                 Get weekly offers delivered to your inbox
               </p>
-              {tenant?.contactEmail && <p className="font-mono text-sheraton-navy">{tenant.contactEmail}</p>}
+              <p className="font-mono text-sheraton-navy">{tenant?.contactEmail || "offers@hotel-special.example"}</p>
             </CardContent>
           </Card>
 

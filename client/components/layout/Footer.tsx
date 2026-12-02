@@ -66,11 +66,9 @@ const Footer = () => {
               {tenant?.logoUrl ? <img src={tenant.logoUrl} alt="" className="h-8 w-8 rounded object-contain" /> : <Crown className="h-8 w-8 text-sheraton-gold" />}
               <div className="flex flex-col">
                 <span className="text-xl font-bold">{tenant?.name || "Hotel"}</span>
-                {tenant?.hotelClassification && (
-                  <span className="text-xs text-sheraton-gold font-medium tracking-wide">
-                    {tenant.hotelClassification}-Star Hotel
-                  </span>
-                )}
+                <span className="text-xs text-sheraton-gold font-medium tracking-wide">
+                  SPECIAL
+                </span>
               </div>
             </Link>
             <p className="text-sm text-gray-300 leading-relaxed">
@@ -194,18 +192,14 @@ const Footer = () => {
               Stay Connected
             </h3>
             <div className="space-y-3">
-              {tenant?.contactPhone && (
-                <div className="flex items-center space-x-2 text-sm text-gray-300">
-                  <Phone className="h-4 w-4 text-sheraton-gold" />
-                  <span>{tenant.contactPhone}</span>
-                </div>
-              )}
-              {tenant?.contactEmail && (
-                <div className="flex items-center space-x-2 text-sm text-gray-300">
-                  <Mail className="h-4 w-4 text-sheraton-gold" />
-                  <span>{tenant.contactEmail}</span>
-                </div>
-              )}
+              <div className="flex items-center space-x-2 text-sm text-gray-300">
+                <Phone className="h-4 w-4 text-sheraton-gold" />
+                <span>{tenant?.contactPhone || "+1 (555) SPECIAL"}</span>
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-gray-300">
+                <Mail className="h-4 w-4 text-sheraton-gold" />
+                <span>{tenant?.contactEmail || "special@hotel.example"}</span>
+              </div>
               {tenant?.contactAddress && (
                 <div className="flex items-center space-x-2 text-sm text-gray-300">
                   <MapPin className="h-4 w-4 text-sheraton-gold" />
