@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Luxury Hotel - Special Guest Experience</title>
+    <script>
+      try {
+        var cachedTitle = localStorage.getItem("hotel-tenant-title:" + location.hostname);
+        if (cachedTitle) document.title = cachedTitle;
+      } catch (error) {}
+    </script>
   </head>
 
   <body>

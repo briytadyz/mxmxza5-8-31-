@@ -9,14 +9,9 @@
     },
     {
       "source": "/((?!api(?:/|$)).*)",
-      "destination": "/api/handler?path=app-shell"
+      "destination": "/index.html"
     }
   ],
-  "functions": {
-    "api/handler.ts": {
-      "includeFiles": "dist/spa/index.html"
-    }
-  },
   "headers": [
     {
       "source": "/assets/(.*)",

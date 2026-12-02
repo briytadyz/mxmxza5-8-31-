@@ -1,10 +1,8 @@
-import path$1 from "path";
+import path from "path";
 import * as express from "express";
 import express__default from "express";
 import cors from "cors";
 import { randomUUID, createHash, randomBytes, timingSafeEqual, createHmac } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { resolveTxt } from "node:dns/promises";
 const handleDemo = (req, res) => {
   const response = {
@@ -2403,40 +2401,6 @@ const createMenuOrder = async (request, response) => {
     });
   }
 };
-const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
-const titleCacheMs = 5 * 6e4;
-const failedTitleCacheMs = 6e4;
-const titleByHostname = /* @__PURE__ */ new Map();
-let cachedTemplate;
-const escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-const withDocumentTitle = (html, title) => html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
-const readTemplate = () => {
-  cachedTemplate ??= fs.readFileSync(path.resolve(process.cwd(), "dist/spa/index.html"), "utf8");
-  return cachedTemplate;
-};
-const tenantDocumentTitle = async (request) => {
-  const hostname = request.hostname;
-  const cached = titleByHostname.get(hostname);
-  if (cached && cached.expiresAt > Date.now()) return cached.title;
-  try {
-    const tenant = await resolveRequestHotelTenant(request);
-    const title = `${tenant.name} Special - Special Guest Experience`;
-    titleByHostname.set(hostname, { title, expiresAt: Date.now() + titleCacheMs });
-    return title;
-  } catch {
-    titleByHostname.set(hostname, { title: defaultDocumentTitle, expiresAt: Date.now() + failedTitleCacheMs });
-    return defaultDocumentTitle;
-  }
-};
-const serveAppShell = async (request, response, next) => {
-  try {
-    const title = await tenantDocumentTitle(request);
-    response.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
-    response.type("html").send(withDocumentTitle(readTemplate(), title));
-  } catch (error) {
-    next(error);
-  }
-};
 const getConfiguration = () => {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -2758,7 +2722,6 @@ function createServer() {
   app2.post("/api/platform/hotels/verify-domain", verifyPlatformHotelDomain);
   app2.post("/api/platform/hotels/activate", activatePlatformHotel);
   app2.get("/api/hotel-tenant", getHotelTenant);
-  app2.get("/api/app-shell", serveAppShell);
   app2.post("/api/hotel-details/manage", saveHotelContactDetails);
   app2.get("/api/hotel-rewards", getHotelRewards);
   app2.post("/api/hotel-rewards/enrollment", updateHotelRewardsEnrollment);
@@ -2817,13 +2780,13 @@ function createServer() {
 const app = createServer();
 const port = process.env.PORT || 3e3;
 const __dirname = import.meta.dirname;
-const distPath = path$1.join(__dirname, "../spa");
+const distPath = path.join(__dirname, "../spa");
 app.use(express.static(distPath));
 app.get("*", (req, res) => {
   if (req.path.startsWith("/api/") || req.path.startsWith("/health")) {
     return res.status(404).json({ error: "API endpoint not found" });
   }
-  res.sendFile(path$1.join(distPath, "index.html"));
+  res.sendFile(path.join(distPath, "index.html"));
 });
 app.listen(port, () => {
   console.log(`🚀 Fusion Starter server running on port ${port}`);
