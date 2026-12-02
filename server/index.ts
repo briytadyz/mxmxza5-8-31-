@@ -26,6 +26,7 @@ import {
   verifyHotelBookingPayment,
 } from "./routes/hotelBookings.js";
 import { createMenuOrder } from "./routes/menuOrders.js";
+import { serveAppShell } from "./routes/appShell.js";
 import { submitHotelNewsletter } from "./routes/hotelNewsletter.js";
 import {
   cancelHotelSpaPayment,
@@ -92,6 +93,7 @@ export function createServer() {
   app.post("/api/platform/hotels/verify-domain", verifyPlatformHotelDomain);
   app.post("/api/platform/hotels/activate", activatePlatformHotel);
   app.get("/api/hotel-tenant", getHotelTenant);
+  app.get("/api/app-shell", serveAppShell);
   app.post("/api/hotel-details/manage", saveHotelContactDetails);
   app.get("/api/hotel-rewards", getHotelRewards);
   app.post("/api/hotel-rewards/enrollment", updateHotelRewardsEnrollment);

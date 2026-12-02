@@ -22,7 +22,6 @@ type HotelTenantState = {
 };
 
 const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
-const tenantTitleStorageKey = (hostname: string) => `hotel-tenant-title:${hostname}`;
 
 const HotelTenantContext = createContext<HotelTenantState>({ tenant: null, loading: true, error: null });
 
@@ -56,12 +55,6 @@ export function HotelTenantProvider({ children }: { children: ReactNode }) {
     if (state.loading) return;
     const tenantName = state.tenant?.name;
     document.title = tenantName ? `${tenantName} Special - Special Guest Experience` : defaultDocumentTitle;
-    if (!tenantName) return;
-    try {
-      localStorage.setItem(tenantTitleStorageKey(window.location.hostname), document.title);
-    } catch {
-      // Storage can be blocked in embedded frames; the live title is already set.
-    }
   }, [state.loading, state.tenant]);
 
   useEffect(() => {

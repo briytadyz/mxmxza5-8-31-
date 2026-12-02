@@ -1,8 +1,10 @@
-import path from "path";
+import path$1 from "path";
 import * as express from "express";
 import express__default from "express";
 import cors from "cors";
 import { randomUUID, createHash, randomBytes, timingSafeEqual, createHmac } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { resolveTxt } from "node:dns/promises";
 const handleDemo = (req, res) => {
   const response = {
@@ -53,7 +55,14 @@ const resolveRequestHotelTenant = async (request) => {
     name: tenant.name,
     logoUrl: tenant.logo_url,
     primaryColor: tenant.primary_color,
-    accentColor: tenant.accent_color
+    accentColor: tenant.accent_color,
+    contactPhone: tenant.contact_phone,
+    contactEmail: tenant.contact_email,
+    contactAddress: tenant.contact_address,
+    staffContactPhone: tenant.staff_contact_phone,
+    staffContactEmail: tenant.staff_contact_email,
+    staffContactAddress: tenant.staff_contact_address,
+    hotelClassification: tenant.hotel_classification
   };
 };
 const setPrivateTenantResponse = (response) => response.setHeader("Cache-Control", "private, no-store");
@@ -360,11 +369,56 @@ const getHotelTenant = async (request, response) => {
     response.status(404).json({ error: error instanceof Error ? error.message : "This hotel domain is not configured" });
   }
 };
+const contactPhonePattern = /^\+?[0-9][0-9 ()\-.]{5,39}$/;
+const contactEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const optionalContactText = (value, maximumLength, pattern) => {
+  if (value === null || value === void 0) return null;
+  if (typeof value !== "string") throw hotelOfferError("Contact details are invalid", 400);
+  const text = value.trim();
+  if (!text) return null;
+  if (text.length > maximumLength || pattern && !pattern.test(text)) throw hotelOfferError("Contact details are invalid", 400);
+  return text;
+};
+const saveHotelContactDetails = async (request, response) => {
+  try {
+    const tenant = await requireHotelManager$1(request);
+    const body = request.body;
+    const contact = {
+      contact_phone: optionalContactText(body.phone, 40, contactPhonePattern),
+      contact_email: optionalContactText(body.email, 320, contactEmailPattern),
+      contact_address: optionalContactText(body.address, 300),
+      staff_contact_phone: optionalContactText(body.staffPhone, 40, contactPhonePattern),
+      staff_contact_email: optionalContactText(body.staffEmail, 320, contactEmailPattern),
+      staff_contact_address: optionalContactText(body.staffAddress, 300)
+    };
+    const { supabaseUrl } = configuration$3();
+    const updateResponse = await fetch(
+      `${supabaseUrl}/rest/v1/hotel_tenant_settings?organization_id=eq.${encodeURIComponent(tenant.organizationId)}&select=organization_id`,
+      {
+        method: "PATCH",
+        headers: { ...serviceHeaders$3(true), Prefer: "return=representation" },
+        body: JSON.stringify({ ...contact, updated_at: (/* @__PURE__ */ new Date()).toISOString() }),
+        signal: AbortSignal.timeout(1e4)
+      }
+    );
+    const rows = await updateResponse.json().catch(() => null);
+    if (!updateResponse.ok || !rows?.length) throw hotelOfferError("Hotel details could not be saved", 503);
+    setPrivateTenantResponse(response);
+    response.json({ ok: true });
+  } catch (error) {
+    const status = error.status ?? (error instanceof Error && error.message.includes("Authentication") ? 401 : 400);
+    response.status(status).json({ error: error instanceof Error ? error.message : "Hotel details could not be saved" });
+  }
+};
 const getHotelRewards = async (request, response) => {
   setPrivateTenantResponse(response);
   try {
     const tenant = await resolveRequestHotelTenant(request);
     const userId = await getAuthenticatedUserId$2(request.headers.authorization);
+    await callTenantRpc("ensure_hotel_loyalty_referral_code", {
+      target_organization_id: tenant.organizationId,
+      target_user_id: userId
+    });
     const rewards = await callTenantRpc("get_hotel_loyalty_program_for_tenant", {
       target_organization_id: tenant.organizationId,
       target_user_id: userId
@@ -2349,6 +2403,40 @@ const createMenuOrder = async (request, response) => {
     });
   }
 };
+const defaultDocumentTitle = "Luxury Hotel - Special Guest Experience";
+const titleCacheMs = 5 * 6e4;
+const failedTitleCacheMs = 6e4;
+const titleByHostname = /* @__PURE__ */ new Map();
+let cachedTemplate;
+const escapeHtml = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const withDocumentTitle = (html, title) => html.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+const readTemplate = () => {
+  cachedTemplate ??= fs.readFileSync(path.resolve(process.cwd(), "dist/spa/index.html"), "utf8");
+  return cachedTemplate;
+};
+const tenantDocumentTitle = async (request) => {
+  const hostname = request.hostname;
+  const cached = titleByHostname.get(hostname);
+  if (cached && cached.expiresAt > Date.now()) return cached.title;
+  try {
+    const tenant = await resolveRequestHotelTenant(request);
+    const title = `${tenant.name} Special - Special Guest Experience`;
+    titleByHostname.set(hostname, { title, expiresAt: Date.now() + titleCacheMs });
+    return title;
+  } catch {
+    titleByHostname.set(hostname, { title: defaultDocumentTitle, expiresAt: Date.now() + failedTitleCacheMs });
+    return defaultDocumentTitle;
+  }
+};
+const serveAppShell = async (request, response, next) => {
+  try {
+    const title = await tenantDocumentTitle(request);
+    response.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+    response.type("html").send(withDocumentTitle(readTemplate(), title));
+  } catch (error) {
+    next(error);
+  }
+};
 const getConfiguration = () => {
   const supabaseUrl = process.env.VITE_SUPABASE_URL;
   const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
@@ -2670,6 +2758,8 @@ function createServer() {
   app2.post("/api/platform/hotels/verify-domain", verifyPlatformHotelDomain);
   app2.post("/api/platform/hotels/activate", activatePlatformHotel);
   app2.get("/api/hotel-tenant", getHotelTenant);
+  app2.get("/api/app-shell", serveAppShell);
+  app2.post("/api/hotel-details/manage", saveHotelContactDetails);
   app2.get("/api/hotel-rewards", getHotelRewards);
   app2.post("/api/hotel-rewards/enrollment", updateHotelRewardsEnrollment);
   app2.post("/api/hotel-complaints", submitHotelComplaint);
@@ -2727,13 +2817,13 @@ function createServer() {
 const app = createServer();
 const port = process.env.PORT || 3e3;
 const __dirname = import.meta.dirname;
-const distPath = path.join(__dirname, "../spa");
+const distPath = path$1.join(__dirname, "../spa");
 app.use(express.static(distPath));
 app.get("*", (req, res) => {
   if (req.path.startsWith("/api/") || req.path.startsWith("/health")) {
     return res.status(404).json({ error: "API endpoint not found" });
   }
-  res.sendFile(path.join(distPath, "index.html"));
+  res.sendFile(path$1.join(distPath, "index.html"));
 });
 app.listen(port, () => {
   console.log(`🚀 Fusion Starter server running on port ${port}`);
