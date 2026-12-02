@@ -31,6 +31,9 @@ import { useHotelTenant } from "../lib/hotelTenant";
 
 const ConciergePage: React.FC = () => {
   const { tenant } = useHotelTenant();
+  const staffPhone = tenant?.staffContactPhone || tenant?.contactPhone;
+  const staffEmail = tenant?.staffContactEmail || tenant?.contactEmail;
+  const staffAddress = tenant?.staffContactAddress || tenant?.contactAddress;
   const [activeTab, setActiveTab] = useState("services");
   const [chatMessage, setChatMessage] = useState("");
   const [requestForm, setRequestForm] = useState({
@@ -791,23 +794,24 @@ const ConciergePage: React.FC = () => {
             </div>
           </div>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {(tenant?.contactPhone || tenant?.contactEmail || tenant?.contactAddress) && (
-              <div className="rounded-md bg-white/70 p-4 text-left">
-                <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
-                <div className="space-y-2 text-sm text-gray-700">
-                  {tenant?.contactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.contactPhone}</p>}
-                  {tenant?.contactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.contactEmail}</p>}
-                  {tenant?.contactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.contactAddress}</p>}
-                </div>
+            <div className="rounded-md bg-white/70 p-4 text-left">
+              <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
+              <div className="space-y-2 text-sm text-gray-700">
+                {tenant?.contactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.contactPhone}</p>}
+                {tenant?.contactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.contactEmail}</p>}
+                {tenant?.contactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.contactAddress}</p>}
+                {!tenant?.contactPhone && !tenant?.contactEmail && !tenant?.contactAddress && (
+                  <p className="text-gray-500">Contact details have not been added yet.</p>
+                )}
               </div>
-            )}
-            {(tenant?.staffContactPhone || tenant?.staffContactEmail || tenant?.staffContactAddress) && (
+            </div>
+            {(staffPhone || staffEmail || staffAddress) && (
               <div className="rounded-md bg-white/70 p-4 text-left">
                 <h2 className="mb-3 font-semibold text-sheraton-navy">Operations Support</h2>
                 <div className="space-y-2 text-sm text-gray-700">
-                  {tenant?.staffContactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactPhone}</p>}
-                  {tenant?.staffContactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactEmail}</p>}
-                  {tenant?.staffContactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.staffContactAddress}</p>}
+                  {staffPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {staffPhone}</p>}
+                  {staffEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {staffEmail}</p>}
+                  {staffAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {staffAddress}</p>}
                 </div>
               </div>
             )}
