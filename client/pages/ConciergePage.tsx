@@ -775,7 +775,7 @@ const ConciergePage: React.FC = () => {
               <Phone className="h-5 w-5 text-sheraton-navy" />
               <div>
                 <p className="font-medium text-sheraton-navy">Call Direct</p>
-                {tenant?.contactPhone && <p className="text-sm text-gray-600">{tenant.contactPhone}</p>}
+                <p className="text-sm text-gray-600">{tenant?.contactPhone || "Coming soon"}</p>
               </div>
             </div>
             <div className="flex items-center justify-center space-x-2">
@@ -797,24 +797,19 @@ const ConciergePage: React.FC = () => {
             <div className="rounded-md bg-white/70 p-4 text-left">
               <h2 className="mb-3 font-semibold text-sheraton-navy">Guest Contact</h2>
               <div className="space-y-2 text-sm text-gray-700">
-                {tenant?.contactPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant.contactPhone}</p>}
-                {tenant?.contactEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant.contactEmail}</p>}
-                {tenant?.contactAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant.contactAddress}</p>}
-                {!tenant?.contactPhone && !tenant?.contactEmail && !tenant?.contactAddress && (
-                  <p className="text-gray-500">Contact details have not been added yet.</p>
-                )}
+                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {tenant?.contactPhone || "Coming soon"}</p>
+                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {tenant?.contactEmail || "Coming soon"}</p>
+                <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {tenant?.contactAddress || "Coming soon"}</p>
               </div>
             </div>
-            {(staffPhone || staffEmail || staffAddress) && (
-              <div className="rounded-md bg-white/70 p-4 text-left">
-                <h2 className="mb-3 font-semibold text-sheraton-navy">Operations Support</h2>
-                <div className="space-y-2 text-sm text-gray-700">
-                  {staffPhone && <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {staffPhone}</p>}
-                  {staffEmail && <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {staffEmail}</p>}
-                  {staffAddress && <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {staffAddress}</p>}
-                </div>
+            <div className="rounded-md bg-white/70 p-4 text-left">
+              <h2 className="mb-3 font-semibold text-sheraton-navy">Operations Support</h2>
+              <div className="space-y-2 text-sm text-gray-700">
+                <p className="flex items-center gap-2"><Phone className="h-4 w-4 text-sheraton-gold" /> {staffPhone || "Coming soon"}</p>
+                <p className="flex items-center gap-2"><Mail className="h-4 w-4 text-sheraton-gold" /> {staffEmail || "Coming soon"}</p>
+                <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-sheraton-gold" /> {staffAddress || "Coming soon"}</p>
               </div>
-            )}
+            </div>
           </div>
         </div>
 

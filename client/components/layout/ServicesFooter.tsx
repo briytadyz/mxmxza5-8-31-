@@ -160,24 +160,18 @@ const ServicesFooter = () => {
               Get in Touch
             </h3>
             <div className="space-y-3">
-              {staffPhone && (
-                <div className="flex items-center space-x-2 text-sm text-gray-300">
-                  <Phone className="h-4 w-4 text-sheraton-gold" />
-                  <span>{staffPhone}</span>
-                </div>
-              )}
-              {staffEmail && (
-                <div className="flex items-center space-x-2 text-sm text-gray-300">
-                  <Mail className="h-4 w-4 text-sheraton-gold" />
-                  <span>{staffEmail}</span>
-                </div>
-              )}
-              {staffAddress && (
-                <div className="flex items-center space-x-2 text-sm text-gray-300">
-                  <MapPin className="h-4 w-4 text-sheraton-gold" />
-                  <span>{staffAddress}</span>
-                </div>
-              )}
+              <div className="flex items-center space-x-2 text-sm text-gray-300">
+                <Phone className="h-4 w-4 text-sheraton-gold" />
+                <span>{staffPhone || "Coming soon"}</span>
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-gray-300">
+                <Mail className="h-4 w-4 text-sheraton-gold" />
+                <span>{staffEmail || "Coming soon"}</span>
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-gray-300">
+                <MapPin className="h-4 w-4 text-sheraton-gold" />
+                <span>{staffAddress || "Coming soon"}</span>
+              </div>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-sheraton-gold">
